@@ -32,7 +32,7 @@ SBS 생활의 달인 2025~2026년 방송분(964~1058회, 95회)에 나온 식당
 
 ## 크롬·네이버 웨일 확장앱
 
-`extension` 폴더가 확장앱입니다. 아이콘을 누르면 앱을 새 탭으로 엽니다.
+`extension` 폴더가 확장앱입니다. 아이콘을 누르면 앱을 새 탭으로 엽니다. 내려받기용 zip은 `extension/dist/lifemaster-map-chrome-whale.zip`(고정 이름, 홈페이지 링크용)과 버전 이름 zip이 있고, `python extension/build.py`로 다시 만듭니다.
 
 - 크롬: `chrome://extensions` → 오른쪽 위 ‘개발자 모드’ 켜기 → ‘압축해제된 확장 프로그램을 로드합니다’ → `extension` 폴더 선택
 - 웨일: `whale://extensions` → ‘개발자 모드’ → ‘압축 해제된 확장앱 로드’ → `extension` 폴더 선택
