@@ -1,0 +1,494 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#9a4a12">
+<title>생활의 달인 맛집 지도 2026</title>
+<meta name="claude:search" content="SBS 생활의 달인 2026년 방송에 나온 식당과 빵집을 대한민국 지도 위에 모은 맛집 지도 앱. 코너·분류·지역으로 거르고, 빵의 전쟁 대결별 참가 빵집과 회차별 가게를 보며, 가고 싶은 곳·가본 곳·별점·메모를 기록한다. TV 맛집 지도, 빵지순례 지도와 비슷하다.">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-192.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Black+Han+Sans&family=Noto+Sans+KR:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE: 시장 골목 노포의 활기, 정보는 또렷하게
+   IDEA: 길바닥 먹큐멘터리의 '맛집 지도 + 노포 간판'
+   PICTURE: 고추장 빛 바다 위 흰 한반도, 회차 핀과 코스 선
+   COLOUR and TYPE: 고추 빨강 · 먹색 · 간판 노랑 / Black Han Sans + Noto Sans KR
+   LAYOUT: 넓은 화면은 지도 왼쪽 고정·목록 오른쪽, 폰은 제목→지도→필터→목록 */
+:root{color-scheme:light dark;
+--bg:light-dark(#ffffff,#131110);--ink:light-dark(#1a1714,#f2ede7);--mute:light-dark(#6b635c,#a89e95);
+--line:light-dark(#e7e2dd,#2d2926);--card:light-dark(#fff,#1b1917);--soft:light-dark(#f6f3f0,#221f1c);
+--red:light-dark(#d4381c,#ff6f4f);--sea:light-dark(#d4381c,#3a140c);--land:light-dark(#fff8f2,#5c2a1c);
+--pin:light-dark(#1a1714,#fff1ea);--yel:#ffc928;--grn:light-dark(#11804a,#4fd18b)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Noto Sans KR",system-ui,sans-serif;overflow-x:clip}
+h1,h2,.sign{font-family:"Black Han Sans","Noto Sans KR",sans-serif;font-weight:400;letter-spacing:-.01em}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:3px solid var(--yel);outline-offset:2px}
+.wrap{display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,1fr);grid-template-areas:"map head" "map side";grid-template-rows:auto 1fr;align-items:start}
+.top{grid-area:head;display:flex;flex-wrap:wrap;align-items:end;gap:8px 16px;padding:18px max(3vw,16px) 12px;border-bottom:3px solid var(--ink)}
+.top h1{margin:0;font-size:clamp(30px,4.4vw,44px);line-height:1.05}
+.top h1 b{color:var(--red);font-weight:400}
+.top p{margin:2px 0 0;color:var(--mute);font-size:14px}
+.acts{margin-left:auto;display:flex;gap:8px;flex-wrap:wrap}
+.btn{min-height:44px;padding:0 15px;border:2px solid var(--ink);background:var(--card);border-radius:10px;font-weight:700;font-size:15px;white-space:nowrap}
+.btn.solid{background:var(--ink);color:var(--bg)}
+.btn.red{background:var(--red);border-color:var(--red);color:#fff}
+.btn.sm{min-height:38px;font-size:14px;padding:0 11px;border-width:1.5px}
+.mapbox{grid-area:map;position:sticky;top:0;height:100vh;background:var(--sea);overflow:hidden}
+#map{width:100%;height:100%;display:block;touch-action:manipulation}
+.maphint{position:absolute;left:12px;bottom:12px;right:12px;display:flex;gap:8px;flex-wrap:wrap;align-items:center;pointer-events:none}
+.maphint span{background:rgba(0,0,0,.55);color:#fff;font-size:13px;padding:6px 10px;border-radius:8px}
+.maphint button{pointer-events:auto;min-height:40px;border:0;border-radius:8px;background:#fff;color:#1a1714;font-weight:700;padding:0 12px}
+.side{grid-area:side;padding:14px max(3vw,16px) 40px}
+.tabs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));border:2px solid var(--ink);border-radius:12px;overflow:hidden;margin-bottom:12px}
+.tabs button{min-height:46px;border:0;background:var(--card);font-weight:700;font-size:15px}
+.tabs button+button{border-left:2px solid var(--ink)}
+.tabs button[aria-selected=true]{background:var(--ink);color:var(--bg)}
+.search input{width:100%;min-height:48px;border:2px solid var(--ink);border-radius:10px;padding:0 14px;background:var(--card);font-size:16px}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
+.chip{min-height:38px;padding:0 12px;border:1.5px solid var(--line);background:var(--card);border-radius:999px;font-size:14px;white-space:nowrap}
+.chip[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.chip.open[aria-pressed=true]{background:var(--grn);border-color:var(--grn);color:#fff}
+.row{display:flex;gap:8px;margin-top:10px;flex-wrap:wrap}
+.row select{min-height:44px;border:1.5px solid var(--line);border-radius:10px;background:var(--card);padding:0 8px;font-size:15px;flex:1}
+.near{margin-top:12px;padding:12px;border:1.5px dashed var(--ink);border-radius:12px;display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.near select{flex:1;min-height:44px;border:1.5px solid var(--line);border-radius:10px;background:var(--card);padding:0 8px;font-size:15px}
+.near[hidden]{display:none}
+.near small{flex-basis:100%;color:var(--mute);font-size:13px}
+.count{margin:14px 0 8px;display:flex;justify-content:space-between;align-items:baseline;gap:8px;font-size:14px;color:var(--mute)}
+.count b{font-size:22px;color:var(--ink);font-family:"Black Han Sans",sans-serif;font-weight:400}
+.list{display:grid;gap:10px}
+.card{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:4px 12px;align-items:start;padding:14px;border:1.5px solid var(--line);border-radius:14px;background:var(--card);text-align:left;width:100%}
+.card.on{border-color:var(--red);box-shadow:0 0 0 2px var(--red) inset}
+.num{width:34px;height:34px;border-radius:50%;background:var(--ink);color:var(--bg);display:grid;place-items:center;font-size:13px;font-weight:700}
+.h3{display:block;font-size:18px;font-weight:700;line-height:1.3}
+.meta{display:block;font-size:13px;color:var(--mute)}
+.menu{display:block;font-size:14px;margin-top:2px}
+.tag{display:inline-block;font-size:12px;padding:1px 7px;border-radius:6px;background:var(--soft);margin:4px 4px 0 0;white-space:nowrap}
+.tag.s{background:var(--red);color:#fff}.tag.w{background:var(--yel);color:#1a1714}.tag.new{background:var(--ink);color:var(--bg)}
+.st{display:inline-block;font-size:12px;font-weight:700;padding:1px 7px;border-radius:6px;margin:4px 4px 0 0;white-space:nowrap;border:1.5px solid currentColor}
+.st.open{color:var(--grn)}.st.break,.st.before{color:#b7791f}.st.closed,.st.off{color:var(--mute)}
+.marks{display:flex;flex-direction:column;gap:2px;align-items:end;font-size:14px;white-space:nowrap}
+.marks .fv{font-size:18px;color:var(--red)}
+.more{width:100%;margin-top:10px}
+.empty{padding:30px 10px;text-align:center;color:var(--mute)}
+.course{border:1.5px solid var(--line);border-radius:14px;background:var(--card);padding:14px}
+.course.on{border-color:var(--red);box-shadow:0 0 0 2px var(--red) inset}
+.course h3{margin:0;font-size:18px}
+.course ol{margin:8px 0 10px;padding:0;list-style:none;counter-reset:c}
+.course li{counter-increment:c;display:flex;gap:10px;align-items:baseline;padding:6px 0;border-top:1px solid var(--line)}
+.course li::before{content:counter(c);flex:none;width:22px;height:22px;border-radius:50%;background:var(--red);color:#fff;font-size:12px;font-weight:700;display:grid;place-items:center}
+.course li button{border:0;background:none;padding:0;text-align:left;font-weight:700;font-size:15px}
+.course li span{color:var(--mute);font-size:13px}
+.sheet{position:fixed;inset:0;background:rgba(10,8,6,.5);display:none;align-items:end;justify-content:center;z-index:20}
+.sheet.open{display:flex}
+.panel{background:var(--bg);width:min(660px,100%);max-height:90vh;overflow:auto;border-radius:18px 18px 0 0;padding:20px 20px 28px;border-top:6px solid var(--red)}
+@media(min-width:900px){.sheet{align-items:center}.panel{border-radius:18px}}
+.panel h2{margin:0;font-size:clamp(26px,4vw,36px);line-height:1.1}
+.panel h4{margin:20px 0 6px;font-size:16px}
+.panel .sub{color:var(--mute);font-size:14px;margin-top:4px}
+dl{display:grid;grid-template-columns:5.5em minmax(0,1fr);gap:8px 12px;margin:16px 0;font-size:15px}
+dt{color:var(--mute)}dd{margin:0}
+.maps{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:14px 0}
+.maps a{display:flex;align-items:center;justify-content:center;min-height:52px;border-radius:12px;font-weight:700;text-decoration:none;font-size:15px;text-align:center;padding:4px}
+.nv{background:#03c75a;color:#fff}.kk{background:#fee500;color:#191919}.gg{background:#fff;color:#1a73e8;border:2px solid #1a73e8}
+.warn{background:var(--soft);border-left:4px solid var(--yel);padding:10px 12px;font-size:14px;border-radius:6px}
+.prow{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
+.prow .btn{flex:1}
+.stars{display:flex;gap:4px;margin-top:6px}
+.stars button{width:44px;height:44px;border:1.5px solid var(--line);border-radius:10px;background:var(--card);font-size:22px;line-height:1;color:var(--mute)}
+.stars button.on{color:var(--red);border-color:var(--red)}
+textarea,.f input,.f select,.fld{width:100%;border:1.5px solid var(--line);border-radius:10px;background:var(--card);padding:10px 12px;font-size:16px}
+.f{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.f label{display:grid;gap:4px;font-size:13px;color:var(--mute)}
+.f .full{grid-column:1/-1}
+.msg{font-size:14px;color:var(--mute);min-height:20px;margin-top:6px}
+.toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:10px;font-size:14px;z-index:40;opacity:0;transition:opacity .2s;pointer-events:none;max-width:90vw}
+.toast.on{opacity:1}
+.gate{position:fixed;inset:0;z-index:50;background:var(--sea);display:grid;place-items:center;padding:20px}
+.gate form{background:var(--bg);width:min(380px,100%);border-radius:18px;padding:28px 24px;border:3px solid var(--ink);box-shadow:8px 8px 0 var(--ink)}
+.gate .sign{font-size:40px;line-height:1.05;margin:0 0 6px}
+.gate .sign b{color:var(--red);font-weight:400}
+.gate p{margin:0 0 16px;color:var(--mute);font-size:14px}
+.gate input[type=password]{width:100%;min-height:52px;border:2px solid var(--ink);border-radius:10px;padding:0 14px;font-size:18px;background:var(--card)}
+.gate .err{color:var(--red);font-size:14px;min-height:22px;margin-top:6px}
+.gate label{display:flex;gap:8px;align-items:center;font-size:14px;margin:8px 0 14px}
+.gate .btn{width:100%}
+.foot{font-size:12px;color:var(--mute);margin-top:24px;line-height:1.6}
+@media(max-width:899px){.wrap{grid-template-columns:minmax(0,1fr);grid-template-areas:"head" "map" "side";grid-template-rows:auto}.mapbox{position:relative;height:50vh;min-height:330px}}
+@media(max-width:600px){.acts{margin-left:0}.btn{padding:0 11px}.maps{grid-template-columns:minmax(0,1fr)}dl{grid-template-columns:4.6em minmax(0,1fr)}.f{grid-template-columns:minmax(0,1fr)}.maphint span{display:none}.maphint{justify-content:flex-end}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+:root{--red:light-dark(#9a4a12,#ffab6b);--sea:light-dark(#9a4a12,#3a1f0c);--land:light-dark(#fffaf3,#5c3a1c);--blu:light-dark(#1f5fbf,#8ab4ff)}
+.tabs{display:grid;grid-template-columns:repeat(4,minmax(0,1fr))}
+.tabs button{padding-left:4px;padding-right:4px}
+.prow{display:flex;flex-wrap:wrap;gap:8px}.prow .btn{flex:1 1 auto;min-width:0}
+a.btn{display:inline-flex;align-items:center;justify-content:center;text-decoration:none;color:inherit}
+.war h3 button{background:none;border:0;padding:0;color:inherit;cursor:pointer;text-decoration:underline;text-decoration-color:var(--line);text-underline-offset:4px;min-height:0}
+.prog{margin-top:8px;max-width:420px}
+.prog .bar{height:8px;border-radius:99px;background:var(--soft);overflow:hidden;border:1px solid var(--line)}
+.prog .bar i{display:block;height:100%;background:var(--grn);width:0;transition:width .4s}
+.prog small{display:flex;justify-content:space-between;gap:8px;color:var(--mute);font-size:13px;margin-top:4px}
+.tag.h{background:#2b2b2b;color:#fff}.tag.b{background:var(--red);color:#fff}
+.tag.w{background:transparent;border:1px solid var(--line)}
+.tag.a{background:light-dark(#e8f0fe,#1d2b45);color:var(--blu)}
+.tag.x{background:#c62828;color:#fff}.tag.u{background:var(--yel);color:#1a1714}
+.tag.win{background:var(--yel);color:#1a1714;font-weight:700}
+.war{border:1.5px solid var(--line);border-radius:14px;background:var(--card);padding:14px}
+.war.on{border-color:var(--red)}
+.war h3{margin:0;font-size:17px;display:flex;justify-content:space-between;gap:8px;align-items:baseline}
+.war h3 button{font:inherit;font-weight:700;text-align:left}
+.war .meta{margin:2px 0 8px}
+.war ul{list-style:none;margin:0;padding:0;display:grid;gap:4px}
+.war li button,.near3 button{border:0;font:inherit;color:inherit;cursor:pointer}
+.war li button{width:100%;text-align:left;padding:7px 10px;border-radius:10px;background:var(--soft);display:flex;justify-content:space-between;gap:8px;font-size:14px}
+.war li button.w1{background:light-dark(#fff4cc,#3d3410)}
+.war .none{font-size:14px;color:var(--mute)}
+.newep{border:1.5px dashed var(--red);border-radius:14px;padding:14px;background:var(--card)}
+.newep h3{margin:0 0 4px;font-size:16px}.newep p{margin:6px 0;font-size:14px;color:var(--mute)}
+.near3{display:grid;gap:6px;margin-top:6px}
+.near3 button{text-align:left;padding:9px 12px;border-radius:10px;background:var(--soft);display:flex;justify-content:space-between;gap:8px;font-size:14px}
+.sbs{display:inline-block;margin-top:8px;font-size:14px;color:var(--blu);text-decoration:underline}
+.tabs button .dot{display:inline-block;min-width:18px;padding:0 5px;margin-left:4px;border-radius:9px;background:var(--red);color:#fff;font-size:11px;line-height:18px}
+.statusrow{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:10px;font-size:14px}
+.statusrow select{min-height:36px;border:1.5px solid var(--line);border-radius:10px;padding:0 8px;background:var(--card)}
+</style>
+</head>
+<body>
+<div class="gate" id="gate">
+  <form id="gateForm" autocomplete="off">
+    <div class="sign">생활의 달인<br><b>맛집 지도</b></div>
+    <p>비밀번호를 입력해야 들어갈 수 있어요.</p>
+    <input id="pw" type="password" aria-label="비밀번호" placeholder="비밀번호">
+    <div class="err" id="pwErr" role="alert"></div>
+    <label><input type="checkbox" id="pwKeep"> 이 기기에서 기억하기</label>
+    <button class="btn solid" type="submit">들어가기</button>
+  </form>
+</div>
+
+<div class="wrap">
+<header class="top">
+  <div>
+    <h1>생활의 달인 <b>맛집 지도</b></h1>
+    <p id="stat">SBS 생활의 달인 2026년 방송에 나온 식당·빵집 모음</p>
+    <div class="prog" aria-label="방문 진행률"><div class="bar"><i id="progBar"></i></div><small><span id="progTxt">가본 곳 0곳</span><span id="progWant"></span></small></div>
+  </div>
+  <div class="acts">
+    <button class="btn red" id="pick">오늘 뭐 먹지</button>
+    <button class="btn" id="addBtn">+ 추가</button>
+    <button class="btn" id="dataBtn">데이터</button>
+    <button class="btn" id="installBtn" hidden>앱 설치</button>
+  </div>
+</header>
+<section class="mapbox" aria-label="가게 위치 지도">
+  <svg id="map" role="img" aria-label="대한민국 지도 위 가게 위치"></svg>
+  <div class="maphint"><span id="mapInfo">핀을 누르면 상세 정보가 열려요</span><button id="fitAll">전국 보기</button></div>
+</section>
+<section class="side">
+  <div class="tabs" role="tablist">
+    <button role="tab" data-v="list" aria-selected="true">가게 목록</button>
+    <button role="tab" data-v="war" aria-selected="false">빵의 전쟁</button>
+    <button role="tab" data-v="course" aria-selected="false">회차별</button>
+    <button role="tab" data-v="near" aria-selected="false">내 주변</button>
+  </div>
+  <div id="nearBox" class="near" hidden>
+    <button class="btn sm solid" id="geoBtn">내 위치 사용</button>
+    <select id="origin" aria-label="기준 위치"></select>
+    <small id="nearMsg">기준 위치에서 가까운 순으로 보여줘요. 거리는 직선거리 기준의 대략값이에요.</small>
+  </div>
+  <div class="search" style="margin-top:12px"><input id="q" type="search" placeholder="가게·메뉴·지역·회차 검색 (예: 소금빵, 1040)" aria-label="검색"></div>
+  <div class="chips" id="cornerChips" aria-label="코너"></div>
+  <div class="chips" id="catChips" aria-label="분류"></div>
+  <div class="row">
+    <select id="region" aria-label="지역"></select>
+    <select id="sort" aria-label="정렬"><option value="ep">최신 방송순</option><option value="old">오래된 방송순</option><option value="region">지역순</option><option value="name">이름순</option><option value="rate">내 별점순</option></select>
+    <select id="mine" aria-label="내 표시"><option value="all">전체</option><option value="fav">가고 싶은 곳</option><option value="todo">안 가본 곳</option><option value="done">가본 곳</option><option value="tag">웨이팅·오픈런·한정</option><option value="ship">택배 되는 곳</option><option value="also">다른 방송에도 나온 곳</option><option value="unv">상호 확인 필요</option></select>
+  </div>
+  <div class="count"><span><b id="cnt">0</b> <span id="unit">곳</span></span><span id="cntSub"></span></div>
+  <div class="list" id="list"></div>
+  <p class="foot">방송 정보는 SBS 회차 소개, 언론 기사, 방송 맛집 정리 블로그를 맞춰 모은 것이에요. SBS 소개글은 가게 이름을 초성으로만 밝혀서, 이름을 확인하지 못한 곳은 노란 ‘확인 필요’로 표시했어요. 지도 핀은 시·군·구 단위의 대략 위치이고, 주소를 모르는 곳은 목록에만 보여요. 정확한 위치와 영업 여부는 네이버·카카오·구글 지도 버튼으로 확인하세요.</p>
+</section>
+</div>
+
+<div class="sheet" id="sheet" role="dialog" aria-modal="true" aria-labelledby="pTitle"><div class="panel" id="panel"></div></div>
+<div class="toast" id="toast" role="status"></div>
+
+<script>
+{
+const PW_HASH='7cd117c85a0d9dcd1012e7ed2b2aa8ac75b76c11a44bc466de5eb1e585522fea';
+const UPDATED='2026-12-13';
+const JHM_CSV='../jhm-map/data.csv';
+const BASE=[{"id":"d1013cd5d7","ep":1013,"k":"은둔식달","n":"진국수","a":"경기 고양시 덕양구 호국로812번길 2 1층 5호","c":"면","m":"얼큰부추국수, 잔치국수","t":"원당 잔치국수","v":1},{"id":"d1013686fb","ep":1013,"k":"은둔식달","n":"좋은날국수집","a":"경기 시흥시 범안로336번길 6","c":"면","m":"잔치국수(멸치국수), 비빔국수","v":1},{"id":"d10138d1ca","ep":1013,"k":"달인","n":"영춘모찌","a":"대전 중구 중교로 40","c":"떡·간식","m":"수제 과일모찌, 수제 앙금모찌","w":["택배"],"v":1},{"id":"d1014d3c99","ep":1014,"k":"달인","n":"우리명품한우 정직한","a":"서울 관악구 봉천동 1636-21","c":"중식","m":"정육점 찹쌀탕수육(1만 원)","t":"정육점에서 파는 1만 원 탕수육","v":1},{"id":"d10142020f","ep":1014,"k":"달인","n":"쥴리에리스베이글","a":"부산 동래구 사직동 101-7","c":"빵·디저트","m":"몬트리올식 화덕 베이글(참깨·치즈)","v":1},{"id":"d1014cf895","ep":1014,"k":"달인","n":"프리푸어 라떼작업실","a":"경기 수원시 권선구 고색동 290-75","c":"빵·디저트","m":"라테","t":"라테 아트 달인(달인 쇼츠)","v":1},{"id":"d101524869","ep":1015,"k":"달인","n":"맹자네떡볶이","a":"서울 동대문구 망우로16길 5","c":"분식","m":"떡볶이, 순대, 튀김","w":["웨이팅"],"t":"SNS 영상 200만 뷰, 늘 줄 서는 집","v":1},{"id":"d1015dddf9","ep":1015,"k":"달인","n":"박보영김밥","a":"서울 도봉구 창동 3-4","c":"분식","m":"박고지 유부김밥, 치즈 라볶이","t":"호텔 일식 30년 경력 김주원 달인","v":1},{"id":"d101512a47","ep":1015,"k":"달인","n":"할머니만두국","a":"서울 성북구 아리랑로19길 9-8","c":"분식","m":"만두국, 떡만두국","t":"만두·찐빵 덕후 달인 추천","v":1},{"id":"d1015f968b","ep":1015,"k":"달인","n":"봉식이옛날왕만두 압구정본점","a":"서울 강남구 논현로 841","c":"분식","m":"고기왕만두, 김치왕만두","t":"만두·찐빵 덕후 달인 추천","v":1},{"id":"d1015c84eb","ep":1015,"k":"달인","n":"종로왕만두","a":"인천 부평구 마장로 324","c":"분식","m":"고기만두, 찐빵","t":"만두·찐빵 덕후 달인 추천","v":1},{"id":"d1015de4ee","ep":1015,"k":"달인","n":"청실홍실 신포본점","a":"인천 중구 우현로35번길 23-1","c":"분식","m":"만두","t":"만두·찐빵 덕후 달인 추천","v":1},{"id":"d10157b83e","ep":1015,"k":"달인","n":"귀일만두","a":"서울 성동구 장터길 31","c":"분식","m":"김치만두, 고기만두","t":"만두·찐빵 덕후 달인 추천","v":1},{"id":"d1015cdb56","ep":1015,"k":"달인","n":"느루찐빵","a":"서울 중랑구 망우로55길 53","c":"분식","m":"찐빵","t":"만두·찐빵 덕후 달인 추천","v":1},{"id":"d10162b75c","ep":1016,"k":"은둔식달","n":"닭진미강원집","a":"서울 중구 남대문시장길 22-20","c":"한식","m":"닭곰탕, 고기백반, 통닭","h":"매일 08:00~20:30","tel":"02-753-9063","t":"1962년 개업, 노계를 푹 고아 만드는 닭 백반","v":1},{"id":"d10164c261","ep":1016,"k":"은둔식달","n":"전주풍남회관","a":"서울 중구 세종대로21길 48 2층","c":"한식","m":"계란탕 백반","tel":"02-736-2144","t":"1987년부터 광화문·시청 직장인 백반집","v":1},{"id":"d101643735","ep":1016,"k":"달인","n":"몬트쿠키 김포구래점","a":"경기 김포시 김포한강10로133번길 107","c":"빵·디저트","m":"두바이 쫀득 쿠키, 딸기 오레오 쫀득쿠키","t":"두쫀쿠 삼대장, 원조로 소개","v":1},{"id":"d101657746","ep":1016,"k":"달인","n":"팔레트디저트","a":"인천 계양구 경명대로 1086","c":"빵·디저트","m":"두바이 쫀득 쿠키, 마카롱","t":"두쫀쿠 삼대장","v":1},{"id":"d1016d2df0","ep":1016,"k":"달인","n":"새들러하우스","a":"서울 강남구 신사동 561-8","c":"빵·디저트","m":"쫀득 쿠키(플레인·바질)","t":"두쫀쿠 삼대장","v":1},{"id":"d1017cad9e","ep":1017,"k":"달인","n":"바바라스키친","a":"서울 용산구 대사관로5길 17","c":"분식","m":"매운 짜장떡볶이, 순대볶음","t":"성시경이 추천한 이태원 분식집","also":["성시경 먹을텐데"],"v":1},{"id":"d10171d386","ep":1017,"k":"달인","n":"목포 'ㅅ' 고기만둣집 (상호 확인 필요)","a":"전남 목포시","c":"분식","m":"고기만두","w":["오픈런"],"t":"만두 덕후가 꼽은 전국 1등 만둣집","v":0},{"id":"d10170ab0e","ep":1017,"k":"달인","n":"통큰손만두","a":"전남 목포시 산정동 1041-29","c":"분식","m":"고기만두, 김치만두","w":["택배"],"t":"동부광장 사거리 코너","v":1},{"id":"d101733f06","ep":1017,"k":"달인","n":"피아크","a":"부산 영도구 동삼동 201-6","c":"빵·디저트","m":"무 탕종 소금빵","t":"대형 베이커리 카페, 정성원 명장","v":1},{"id":"d1018747d8","ep":1018,"k":"달인","n":"스시노바","a":"서울 용산구 한강로3가 100","c":"일식·아시안","m":"캘리포니아롤, 모둠 초밥","t":"다른 정리 글에는 ‘스시702’로 나와요. 방문 전 확인하세요","v":1},{"id":"d10183785f","ep":1018,"k":"달인","n":"피자느반","a":"서울 강남구 대치동 은마상가","c":"양식","m":"프랑스식 반죽 피자","t":"400도 돌 오븐, 원유 100% 치즈","v":1},{"id":"d1018f0b69","ep":1018,"k":"달인","n":"문식빵","a":"서울 마포구 동교로39길 4-8","c":"빵·디저트","m":"저온 숙성 식빵, 큐브 밤식빵","t":"우문식 셰프, 식빵 16종","v":1},{"id":"d10200b5c3","ep":1020,"k":"은둔식달","n":"중국","a":"서울 종로구 자하문로33길 2","c":"중식","m":"달걀짬뽕밥, 탕수육","w":["웨이팅"],"t":"장홍기 대가 손맛, 착한가격업소","also":["틈만나면"],"v":1},{"id":"d10201a95e","ep":1020,"k":"은둔식달","n":"중화요리 팔공","a":"서울 관악구 신림동 10-621","c":"중식","m":"해물짬뽕, 유린기","w":["웨이팅"],"t":"1980년생 두 사장님이 웍을 잡는 집","v":1},{"id":"d10216c019","ep":1021,"k":"달인","n":"아벡제이베이커리","a":"서울 강남구 도곡동 909-4","c":"빵·디저트","m":"맑은 버터 소금버터빵, 슈크림빵","t":"8평 동네 빵집, 리뷰 평점 5.0","v":1},{"id":"d102173f46","ep":1021,"k":"달인","n":"아벡재이","a":"서울 마포구 망원동 484-7","c":"양식","m":"크림 대구, 파르망티에, 부라타 샐러드","w":["예약"],"t":"프랑스 셰프와 한국인 아내","v":1},{"id":"d1021452b7","ep":1021,"k":"달인","n":"궁동 고등어봉초밥집 (상호 확인 필요)","a":"대전 유성구 궁동 406-3","c":"일식·아시안","m":"고등어 봉초밥","w":["웨이팅"],"t":"오픈 전부터 줄","v":0},{"id":"d10211d717","ep":1021,"k":"달인","n":"하루","a":"경기 성남시 분당구 삼평동 680","c":"일식·아시안","m":"메밀소바, 온소바","t":"일본 전통 방식 메밀면","v":1},{"id":"d1022a638d","ep":1022,"k":"은둔식달","n":"띠디","a":"경기 김포시 구래동 6884-1 1층 101호","c":"중식","m":"생등심 탕수육, 짜장면, 짬뽕","w":["오픈런","한정수량"],"tel":"0507-1428-1149","t":"하루 100팀 한정, 박종민 달인","v":1},{"id":"d1022d1efa","ep":1022,"k":"달인","n":"황남우엉김밥","a":"경북 경주시 황남동 294","c":"분식","m":"우엉김밥, 반반김밥","v":1},{"id":"d102261d99","ep":1022,"k":"빵의 전쟁","th":"통밀빵","n":"팡모들러베이커리","a":"전북 군산시 미장동 487-8","c":"빵·디저트","m":"통밀빵, 무화과 깜빠뉴","v":1},{"id":"d1022eb1cf","ep":1022,"k":"빵의 전쟁","th":"통밀빵","n":"개두릅통밀빵","a":"강원 강릉시 임당동 23-2","c":"빵·디저트","m":"개두릅통밀빵, 마늘소금빵","v":1},{"id":"d1022bc2f6","ep":1022,"k":"빵의 전쟁","th":"통밀빵","n":"우리밀누룩꽃빵","a":"전북 전주시 덕진구 우아동2가 893-3","c":"빵·디저트","m":"쌀누룩 통밀빵(비건)","v":1},{"id":"d10229674c","ep":1022,"k":"빵의 전쟁","th":"통밀빵","n":"밀도메인","a":"서울 용산구 한강로2가 426","c":"빵·디저트","m":"올통밀빵, 무화과 깜빠뉴","v":1},{"id":"d102272b51","ep":1022,"k":"빵의 전쟁","th":"통밀빵","n":"숏앤심플사워도우","a":"서울 서대문구 연희동 80-3","c":"빵·디저트","m":"사워도우","v":1},{"id":"d10221cdce","ep":1022,"k":"빵의 전쟁","th":"통밀빵","n":"안나앤브레드","a":"인천 연수구 송도동 98-1","c":"빵·디저트","m":"100% 통밀 사워도우","v":1},{"id":"d1023dd030","ep":1023,"k":"달인","n":"진돼지곰탕","a":"부산 수영구 민락동 181-70","c":"한식","m":"돼지곰탕, 냉수육","tel":"0507-1468-1634","also":["미쉐린"],"v":1},{"id":"d1023962de","ep":1023,"k":"달인","n":"고코","a":"서울 종로구 광화문","c":"일식·아시안","m":"주먹밥","v":1},{"id":"d1023dfb6b","ep":1023,"k":"달인","n":"순천 찹쌀떡집 (상호 확인 필요)","a":"전남 순천시","c":"떡·간식","m":"찹쌀떡","t":"39년 만에 알려진 숨은 찹쌀떡","v":0},{"id":"d1023313b6","ep":1023,"k":"달인","n":"경산 찹쌀떡집 (상호 확인 필요)","a":"경북 경산시","c":"떡·간식","m":"찹쌀떡","t":"55년 만에 알려진 숨은 찹쌀떡","v":0},{"id":"d1024bbae2","ep":1024,"k":"은둔식달","n":"제일분식","a":"부산 기장군 장안읍 좌천리 213-9","c":"분식","m":"군만두, 찐만두","w":["오픈런"],"t":"60년 전통 2대째, 기장 만두 양대 산맥","v":1},{"id":"d10243ee9c","ep":1024,"k":"빵의 전쟁","th":"식빵","n":"교동빵집","a":"강원 강릉시 교동 162-79","c":"빵·디저트","m":"데니시 식빵","v":1},{"id":"d1024755e4","ep":1024,"k":"빵의 전쟁","th":"식빵","n":"참새보리식빵","a":"경기 부천시 소사구 심곡본동 532-7","c":"빵·디저트","m":"찰보리식빵","v":1},{"id":"d102428c8d","ep":1024,"k":"빵의 전쟁","th":"식빵","n":"부우","a":"서울 송파구 문정동 620","c":"빵·디저트","m":"식빵","v":1},{"id":"d1024a5bb7","ep":1024,"k":"빵의 전쟁","th":"식빵","n":"교토마블","a":"서울 용산구 용산동5가 24-1","c":"빵·디저트","m":"마블 식빵, 잠봉뵈르","v":1},{"id":"d102490603","ep":1024,"k":"빵의 전쟁","th":"식빵","n":"로이베이커리카페","a":"서울 광진구 자양동 553-476","c":"빵·디저트","m":"로이식빵","v":1},{"id":"d102502186","ep":1025,"k":"은둔식달","n":"일광당","a":"부산 기장군 일광읍 이천리 836-5","c":"분식","m":"왕만두, 찐빵","t":"30년 왕만두, 기장 만두 양대 산맥","v":1},{"id":"d102577f33","ep":1025,"k":"달인","n":"요쇼쿠야코우","a":"서울 마포구 월드컵북로6길 88","c":"양식","m":"비후카츠, 함바그","v":1},{"id":"d10252c9ff","ep":1025,"k":"달인","n":"권일산시도삭면","a":"인천 남동구 구월동 1143-31","c":"중식","m":"도삭면, 가지튀김","v":1},{"id":"d102574933","ep":1025,"k":"달인","n":"호기하우스샌드위치","a":"서울 강동구 성내동 319-10","c":"양식","m":"샌드위치","t":"1초 샌드위치 포장 달인","v":1},{"id":"d102584e36","ep":1025,"k":"달인","n":"레타주","a":"서울 성동구 성수동1가 656-686","c":"양식","m":"알배추 스테이크, 야채 테린","t":"김근호 셰프 추천","v":1},{"id":"d10260415a","ep":1026,"k":"은둔식달","n":"송파 'ㅁ' 칼국숫집 (상호 확인 필요)","a":"서울 송파구","c":"면","m":"비빔국수(칼국수 면)","w":["웨이팅"],"t":"점심 50분 웨이팅","v":0},{"id":"d10267ba05","ep":1026,"k":"은둔식달","n":"풍년비빔국수","a":"서울 강동구 성내동 50-26","c":"면","m":"매실 비빔국수, 고기왕만두","t":"20년 한자리, 1년 숙성 매실 원액","v":1},{"id":"d1026c4f02","ep":1026,"k":"달인","n":"용갈이뷔페","a":"경기 수원시 영통구 원천동 554","c":"한식","m":"8,500원 한식뷔페","t":"가족이 운영하는 한식뷔페","v":1},{"id":"d1026f61fd","ep":1026,"k":"빵의 전쟁","th":"소금빵","n":"피넛빵앗간","a":"부산 사상구 괘법동 552-20","c":"빵·디저트","m":"소금빵, 찹쌀떡 소금빵","v":1},{"id":"d1026b2bc2","ep":1026,"k":"빵의 전쟁","th":"소금빵","n":"구스베리","a":"서울 동작구 사당동 141-63","c":"빵·디저트","m":"우유크림 소금빵, 올리브 치아바타","v":1},{"id":"d1026e9673","ep":1026,"k":"빵의 전쟁","th":"소금빵","n":"오드비 베이크샵","a":"대전 유성구 원신흥남로42번길 19-12","c":"빵·디저트","m":"찹쌀모찌 소금빵","v":1},{"id":"d10275ef7d","ep":1027,"k":"빵의 전쟁","th":"소금빵","n":"무뜨","a":"광주 남구 월산동 1047-62","c":"빵·디저트","m":"소금빵","w":["오픈런"],"t":"세 자매가 운영, 소금빵 결승 진출","v":1},{"id":"d1027f863f","ep":1027,"k":"빵의 전쟁","th":"소금빵","n":"핫코베이커리","a":"서울 강남구 역삼동 686-1","c":"빵·디저트","m":"소금빵","t":"소금빵 결승 진출, 고독한 미식가 추천","also":["고독한 미식가"],"v":1},{"id":"d1027bff32","ep":1027,"k":"달인","n":"스시바시쿠","a":"부산 수영구 민락동 168-13","c":"일식·아시안","m":"추천 스시 12종","t":"오사카에서 온 초밥 달인","v":1},{"id":"d102759cba","ep":1027,"k":"달인","n":"슌사이쿠보 화명","a":"부산 북구 양달로4번길 17","c":"일식·아시안","m":"나고야식 장어덮밥","v":1},{"id":"d102757294","ep":1027,"k":"달인","n":"타마노카","a":"(주소 확인 필요)","c":"빵·디저트","m":"베이비 카스텔라","v":1},{"id":"d1028310aa","ep":1028,"k":"달인","n":"엉클스도넛","a":"경기 수원시 영통구 망포동 41-51","c":"빵·디저트","m":"글레이즈 도넛","t":"경기도를 평정한 도넛","v":1},{"id":"d1028bc941","ep":1028,"k":"달인","n":"충무식","a":"서울 서초구 서초동 1712-2","c":"한식","m":"충무김밥, 충무곰탕, 양장피","t":"통영식 요리","v":1},{"id":"d1028af6c3","ep":1028,"k":"빵의 전쟁","th":"호박떡","n":"시루원","a":"서울 중랑구 중화동 314-1","c":"떡·간식","m":"호박시루떡","w":["택배"],"v":1},{"id":"d1028fecdd","ep":1028,"k":"빵의 전쟁","th":"호박떡","n":"송림병","a":"경기 고양시 일산서구 대화동 866","c":"떡·간식","m":"쑥찹쌀떡, 호박떡","w":["택배"],"v":1},{"id":"d10288a6b2","ep":1028,"k":"빵의 전쟁","th":"호박떡","n":"대월떡집","a":"강원 원주시 중앙동 60-56","c":"떡·간식","m":"호박시루떡","w":["택배"],"v":1},{"id":"d1028dfb7f","ep":1028,"k":"빵의 전쟁","th":"호박떡","n":"서울떡집","a":"경기 평택시","c":"떡·간식","m":"호박시루","w":["택배"],"v":1},{"id":"d1029e40cc","ep":1029,"k":"은둔식달","n":"서울진","a":"서울 마포구 와우산로 29","c":"한식","m":"돼지김치찌개, 계란말이","v":1},{"id":"d10292778b","ep":1029,"k":"은둔식달","n":"동표골뱅이","a":"서울 중구 명동9길 43","c":"한식","m":"골뱅이 소면, 계란말이","t":"을지로 골뱅이 골목","v":1},{"id":"d10296951d","ep":1029,"k":"달인","n":"토다공원","a":"부산 부산진구 전포동 334-44","c":"일식·아시안","m":"몬자야키, 오코노미야키","v":1},{"id":"d1029df687","ep":1029,"k":"달인","n":"K1 35cm","a":"서울 마포구 홍익로3길 19","c":"빵·디저트","m":"35cm 아이스크림","v":1},{"id":"d10302a103","ep":1030,"k":"은둔식달","n":"망원동막국수","a":"서울 마포구 동교로9길 56","c":"면","m":"물막국수, 비빔막국수","w":["웨이팅"],"h":"화~일 11:00~21:00, 월 휴무","tel":"0507-1430-5016","t":"동해에서 30년 막국수를 만든 부모님 손맛, 자가제면","v":1},{"id":"d1030b8309","ep":1030,"k":"빵의 전쟁","th":"크루아상","n":"일이사당","a":"서울 관악구 남현동 1066-7","c":"빵·디저트","m":"크루아상","v":1},{"id":"d10307b953","ep":1030,"k":"빵의 전쟁","th":"크루아상","n":"트위그 패스츄리","a":"서울 노원구 공릉동 561-12","c":"빵·디저트","m":"크루아상","v":1},{"id":"d1030e2c88","ep":1030,"k":"빵의 전쟁","th":"크루아상","n":"프로방스 P","a":"대구 북구 산격동 1277-13","c":"빵·디저트","m":"크루아상","v":1},{"id":"d10305dc14","ep":1030,"k":"빵의 전쟁","th":"크루아상","n":"몽쁘 블랑제리","a":"대구 북구 산격동","c":"빵·디저트","m":"크루아상","v":1},{"id":"d1030168b9","ep":1030,"k":"빵의 전쟁","th":"크루아상","n":"마므레 크로와상","a":"경기 부천시 원미구 상동 544-5","c":"빵·디저트","m":"크루아상","v":1},{"id":"d1031e02ff","ep":1031,"k":"달인","n":"철산장","a":"서울 영등포구 문래동2가 34-11","c":"면","m":"평양냉면(자가제면), 돼지갈비","v":1},{"id":"d103164688","ep":1031,"k":"은둔식달","n":"옛날칼국수","a":"서울 노원구 동일로 1417","c":"면","m":"손칼국수, 열무김치, 보리밥","t":"30년 2대째","v":1},{"id":"d1032e439c","ep":1032,"k":"은둔식달","n":"원조가야밀면","a":"부산 사하구 낙동대로451번길 33","c":"면","m":"물밀면, 비빔밀면","t":"밀면의 원조로 알려진 집","v":1},{"id":"d1032a8983","ep":1032,"k":"달인","n":"타이24","a":"서울 중구 을지로2가 199-64","c":"일식·아시안","m":"소고기 쌀국수, 닭고기 볶음밥","v":1},{"id":"d1033e6557","ep":1033,"k":"빵의 전쟁","th":"단팥빵","n":"피낭시에 송정","a":"광주 광산구 송도로320번길 16-30","c":"빵·디저트","m":"국산 팥 단팥빵, 소금빵","v":1},{"id":"d1033c02a0","ep":1033,"k":"빵의 전쟁","th":"단팥빵","n":"장블랑제리","a":"서울 관악구 봉천동 1660-6","c":"빵·디저트","m":"단팥빵, 맘모스빵","v":1},{"id":"d10336faed","ep":1033,"k":"빵의 전쟁","th":"단팥빵","n":"팥알로","a":"서울 용산구 한남동 72-17","c":"빵·디저트","m":"잔치팥빵","v":1},{"id":"d103347b15","ep":1033,"k":"빵의 전쟁","th":"단팥빵","n":"이야빠빵","a":"서울 도봉구 도봉동 600","c":"빵·디저트","m":"단팥빵","v":1},{"id":"d1033f63ea","ep":1033,"k":"빵의 전쟁","th":"단팥빵","n":"빵다무르","a":"부산 해운대구 좌동 1459-4","c":"빵·디저트","m":"단팥빵, 퀸아망","v":1},{"id":"d10332040c","ep":1033,"k":"빵의 전쟁","th":"단팥빵","n":"단팥빵가게 콩방","a":"부산 금정구 선동 341-3","c":"빵·디저트","m":"단팥빵","v":1},{"id":"d103311f6e","ep":1033,"k":"빵의 전쟁","th":"단팥빵","n":"소베베이커리","a":"대구 중구 남일동 126-2","c":"빵·디저트","m":"단팥빵","v":1},{"id":"d103386566","ep":1033,"k":"달인","n":"풍미닭갈비돼지갈비","a":"강원 춘천시","c":"한식","m":"숯불닭갈비, 돼지갈비","v":1},{"id":"d1034c0f2c","ep":1034,"k":"달인","n":"구루몽 베이커리","a":"경기 남양주시 다산동 4434","c":"빵·디저트","m":"산딸기 바게트, 화이트롤","w":["택배"],"t":"김종철 달인","v":1},{"id":"d10340f0cc","ep":1034,"k":"달인","n":"호밀밭","a":"서울 서대문구 창천동 4-77","c":"빵·디저트","m":"밀크빙수, 녹차빙수","t":"빙수 덕후 달인 추천","v":1},{"id":"d103477a51","ep":1034,"k":"달인","n":"노렌","a":"강원 속초시 중앙동 472-25","c":"빵·디저트","m":"초당옥수수 빙수, 토마토 빙수","t":"빙수 덕후 달인 추천","v":1},{"id":"d1034f65c3","ep":1034,"k":"달인","n":"기댈빙","a":"서울 성동구 성수동1가 685-414","c":"빵·디저트","m":"망고빙수, 하몽메론빙수","t":"빙수 덕후 달인 추천","v":1},{"id":"d1034f78db","ep":1034,"k":"달인","n":"무심","a":"서울 용산구 후암동 105-109","c":"빵·디저트","m":"콩국수 아이스크림, 참외 빙수","t":"빙수 덕후 달인 추천","v":1},{"id":"d1034732d3","ep":1034,"k":"달인","n":"코리야 성수","a":"서울 성동구 성수동1가 656-640","c":"빵·디저트","m":"포도빙수, 수박빙수","t":"빙수 덕후 달인 추천","v":1},{"id":"d10349a0e3","ep":1034,"k":"달인","n":"나드리김밥 태백황지점","a":"강원 태백시 황지동 81-18","c":"분식","m":"김밥","t":"50줄 김밥 썰기 달인","v":1},{"id":"d103534c4a","ep":1035,"k":"은둔식달","n":"미락제면1941","a":"경기 용인시 기흥구 동백죽전대로527번길","c":"면","m":"자루우동","t":"박남수·이아현 부부","v":1},{"id":"d10350d25c","ep":1035,"k":"은둔식달","n":"송옥","a":"서울 중구 남대문로1길 11","c":"면","m":"메밀국수, 메밀비빔국수, 유부초밥","t":"1966년 개업, 2대째","v":1},{"id":"d103542b1f","ep":1035,"k":"달인","n":"코시","a":"서울 광진구 화양동 49-18","c":"일식·아시안","m":"텐붓카케우동, 치즈돈카츠","t":"취사병 출신 우동 면 말기 달인","v":1},{"id":"d1036b330a","ep":1036,"k":"달인","n":"샛별반점","a":"경기 포천시 소흘읍 직동리 399-4","c":"중식","m":"상추쌈 탕수육, 차돌짬뽕","v":1},{"id":"d1036b75b7","ep":1036,"k":"달인","n":"봉성피자","a":"전남 구례군 산동면 관산리 712-3","c":"양식","m":"치즈바이트 피자","t":"구례 치즈피자 달인","v":1},{"id":"d1036c5bbe","ep":1036,"k":"빵의 전쟁","th":"서울 바게트","n":"부요네뜨","a":"서울 성동구 금호동1가 1775-1","c":"빵·디저트","m":"바게트, 까눌레","v":1},{"id":"d10369de12","ep":1036,"k":"빵의 전쟁","th":"서울 바게트","n":"바게틴","a":"서울 서초구 방배동 983-11","c":"빵·디저트","m":"바게트, 깜빠뉴","v":1},{"id":"d103681a16","ep":1036,"k":"빵의 전쟁","th":"서울 바게트","n":"이봄","a":"서울 영등포구 영등포동 624-20","c":"빵·디저트","m":"바게트, 크루아상","v":1},{"id":"d1036b2076","ep":1036,"k":"빵의 전쟁","th":"서울 바게트","n":"비바디앙","a":"서울 강서구 마곡동 794","c":"빵·디저트","m":"바게트, 사워도우","v":1},{"id":"d1036b3d3e","ep":1036,"k":"빵의 전쟁","th":"서울 바게트","n":"율베이커리","a":"서울 강동구 성내동 381-32","c":"빵·디저트","m":"바게트, 단팥빵","v":1},{"id":"d1037b5124","ep":1037,"k":"은둔식달","n":"단양면옥","a":"강원 양양군 양양읍 남문6길 3","c":"면","m":"가자미 함흥회냉면, 막국수","t":"3대째","v":1},{"id":"d1037fd774","ep":1037,"k":"은둔식달","n":"실로암메밀국수","a":"강원 양양군 강현면 장산3길 17","c":"면","m":"메밀국수, 수육","t":"1957년 개업","v":1},{"id":"d103783223","ep":1037,"k":"은둔식달","n":"장산리막국수","a":"강원 양양군 강현면 장산1길 10","c":"면","m":"동치미 막국수","t":"30년 내공","v":1},{"id":"d10374cad7","ep":1037,"k":"달인","n":"장만만두","a":"서울 종로구 보문로 21","c":"분식","m":"고기만두, 새우만두, 육즙만두","also":["미쉐린"],"v":1},{"id":"d1037da721","ep":1037,"k":"달인","n":"참순찰떡방","a":"강원 강릉시","c":"떡·간식","m":"참순 찹쌀떡, 쑥 찹쌀떡","w":["택배"],"v":1},{"id":"d103784962","ep":1037,"k":"달인","n":"정라진수제찹쌀떡","a":"강원 삼척시","c":"떡·간식","m":"수제 찹쌀떡","w":["택배"],"v":1},{"id":"d103841751","ep":1038,"k":"은둔식달","n":"보쌈파는트럭삼촌","a":"인천 계양구 작전동 857-49","c":"한식","m":"삼겹보쌈, 보쌈김치","w":["오픈런","한정수량"],"t":"30년 길거리 트럭에서 시작, 오후 2시 영업 시작","v":1},{"id":"d1038ea9f9","ep":1038,"k":"달인","n":"사치문","a":"부산 해운대구 좌동 1295-15","c":"일식·아시안","m":"숙성 사시미, 후토마키, 오마카세","w":["예약"],"t":"문태균 셰프","v":1},{"id":"d103885b69","ep":1038,"k":"달인","n":"달임재","a":"부산 동구 초량동 377-3","c":"면","m":"물밀면, 비빔밀면","t":"부산 밀면 달인","v":1},{"id":"d1038726e4","ep":1038,"k":"달인","n":"JW 메리어트 서울 플레이버즈","a":"서울 서초구 반포동","c":"양식","m":"특급 호텔 뷔페","w":["예약"],"v":1},{"id":"d103990d32","ep":1039,"k":"은둔식달","n":"아리산","a":"경기 부천시 원미구 석천로178번길 27","c":"중식","m":"탕수육, 간짜장, 짬뽕","t":"54년 노포, 중식 4대 문파 이종복 달인의 맛을 이음","v":1},{"id":"d10399f3e9","ep":1039,"k":"달인","n":"호미담","a":"대구 수성구 청수로 166","c":"떡·간식","m":"호박설기, 단호박앙금찰떡","t":"떡 덕후 달인 추천","v":1},{"id":"d1039e5f75","ep":1039,"k":"달인","n":"떡의 미학","a":"서울 서대문구 연희로25길 72","c":"떡·간식","m":"쑥갠떡, 두텁떡","t":"떡 덕후 달인 추천","v":1},{"id":"d1039d67f1","ep":1039,"k":"달인","n":"동방미인","a":"서울 강남구 봉은사로18길 31","c":"떡·간식","m":"떡","t":"떡 덕후 달인 추천","v":1},{"id":"d1039b9413","ep":1039,"k":"달인","n":"방배중앙떡방","a":"서울 동작구 사당로16가길 6","c":"떡·간식","m":"잣쑥떡, 씨앗약식","t":"떡 덕후 달인 추천","v":1},{"id":"d1039c9c4c","ep":1039,"k":"달인","n":"모란꽃떡","a":"서울 성북구 정릉로36길 9","c":"떡·간식","m":"찰떡","t":"떡 덕후 달인 추천","v":1},{"id":"d1039a3472","ep":1039,"k":"달인","n":"창영떡집","a":"인천 제물포구 우각로 79","c":"떡·간식","m":"찹쌀떡","t":"떡 덕후 달인 추천","v":1},{"id":"d1039e62db","ep":1039,"k":"달인","n":"궁중본떡집","a":"경기 파주시 시청로 209","c":"떡·간식","m":"떡","t":"떡 덕후 달인 추천","v":1},{"id":"d1040fa295","ep":1040,"k":"빵의 전쟁","th":"에그타르트","n":"쓰리어클락","a":"서울 서대문구 연희동 85-4","c":"빵·디저트","m":"에그타르트","v":1},{"id":"d10403275d","ep":1040,"k":"빵의 전쟁","th":"에그타르트","n":"온앤퍼프페스츄리","a":"서울 마포구 노고산동 31-176","c":"빵·디저트","m":"에그타르트","v":1},{"id":"d10404cd6f","ep":1040,"k":"빵의 전쟁","th":"에그타르트","n":"하티하티하우스","a":"서울 종로구 안국동 114-1","c":"빵·디저트","m":"에그타르트","v":1},{"id":"d1040a3c2e","ep":1040,"k":"빵의 전쟁","th":"에그타르트","n":"바이어리셔","a":"서울 마포구 상수동 93-103","c":"빵·디저트","m":"에그타르트","v":1},{"id":"d104022239","ep":1040,"k":"빵의 전쟁","th":"에그타르트","n":"파스텔드나따 신사점","a":"서울 강남구 신사동 659","c":"빵·디저트","m":"에그타르트","v":1},{"id":"d1040b3603","ep":1040,"k":"빵의 전쟁","th":"에그타르트","n":"유어베이크샵","a":"서울 양천구 목동 908-29","c":"빵·디저트","m":"에그타르트","v":1},{"id":"d1040778d8","ep":1040,"k":"달인","n":"군산버거랩","a":"전북 군산시 조촌동 860-2","c":"양식","m":"꽃새우 폭탄버거, 치킨버거","w":["웨이팅"],"t":"군산 꽃새우 시즈닝, 13년째 대기 줄","v":1},{"id":"d1041a47e0","ep":1041,"k":"은둔식달","n":"육구방앗간","a":"강원 속초시 청학로 13","c":"떡·간식","m":"찹쌀모찌","w":["택배"],"v":1},{"id":"d104165f0b","ep":1041,"k":"달인","n":"뉴러우멘관즈","a":"부산 수영구 수영로388번길 25-4","c":"일식·아시안","m":"홍샤오 우육면","also":["미쉐린"],"v":1},{"id":"d104158c80","ep":1041,"k":"달인","n":"러셀도넛","a":"서울 강동구 양재대로89길 60","c":"빵·디저트","m":"피스타치오 크림 도넛, 우유크림 도넛","t":"이탈리아식 도넛 달인","v":1},{"id":"d1042f1ce0","ep":1042,"k":"은둔식달","n":"홍탁목포집","a":"서울 중구 청구로 86-1","c":"면","m":"서리태 콩국수","t":"신당동","v":1},{"id":"d10422b2e3","ep":1042,"k":"은둔식달","n":"엄지손칼국수","a":"서울 송파구 가락로28길 15","c":"면","m":"수타 콩국수, 칼국수","w":["웨이팅"],"tel":"02-415-1581","v":1},{"id":"d104250aba","ep":1042,"k":"은둔식달","n":"서천칼국수","a":"서울 중랑구 겸재로64길 77","c":"면","m":"찍어 먹는 콩국수","tel":"02-436-6689","v":1},{"id":"d1043d92e7","ep":1043,"k":"은둔식달","n":"모아냉면","a":"경기 파주시 문산읍 방촌로 1622","c":"면","m":"물냉면, 비빔냉면","t":"38년 전통, 소고기 육수","v":1},{"id":"d10431e5ce","ep":1043,"k":"달인","n":"누누타코야끼","a":"서울 관악구 신림로 344","c":"분식","m":"타코야키","t":"직접 개발한 판으로 80개 동시 조리","v":1},{"id":"d1043f9a6c","ep":1043,"k":"빵의 전쟁","th":"치즈케이크","n":"진켈란젤로","a":"서울 영등포구 국회대로29길 14","c":"빵·디저트","m":"치즈케이크","v":1},{"id":"d104358b6d","ep":1043,"k":"빵의 전쟁","th":"치즈케이크","n":"도산제과","a":"서울 금천구 독산동 1007-13","c":"빵·디저트","m":"치즈케이크, 앙버터 바게트","v":1},{"id":"d10433d5d8","ep":1043,"k":"빵의 전쟁","th":"치즈케이크","n":"꼬내과자점","a":"서울 마포구 연남동 385-6","c":"빵·디저트","m":"치즈케이크","v":1},{"id":"d1043ab42e","ep":1043,"k":"빵의 전쟁","th":"치즈케이크","n":"페리엔서울치즈케이크","a":"서울 성동구 성수동1가 656-1659","c":"빵·디저트","m":"서울치즈케이크","v":1},{"id":"d1044c875a","ep":1044,"k":"은둔식달","n":"임진각식당","a":"경남 창원시 의창구 팔용동 198-19","c":"한식","m":"연탄 석쇠 불고기, 소국밥","w":["택배"],"v":1},{"id":"d10449c794","ep":1044,"k":"달인","n":"마파로우","a":"부산 부산진구 전포동 685-1","c":"중식","m":"한우 사골 마파두부, 누룩소금 탕수육","v":1},{"id":"d1045a47a5","ep":1045,"k":"빵의 전쟁","th":"부산 바게트","n":"비앙퀴트","a":"부산 중구 충장대로5번길 37","c":"빵·디저트","m":"바게트, 통밀소금빵","v":1},{"id":"d104507347","ep":1045,"k":"빵의 전쟁","th":"부산 바게트","n":"바게트제작소","a":"부산 부산진구 전포대로199번길 19","c":"빵·디저트","m":"바게트, 초코바게트","v":1},{"id":"d1045eefaa","ep":1045,"k":"빵의 전쟁","th":"부산 바게트","n":"꽁띠꽁띠뉴","a":"부산 해운대구 센텀중앙로 145","c":"빵·디저트","m":"마늘바게트, 통올리브 바게트","v":1},{"id":"d104507e81","ep":1045,"k":"빵의 전쟁","th":"부산 바게트","n":"밀창고","a":"부산 해운대구 우동1로 46","c":"빵·디저트","m":"바게트, 치아바타","v":1},{"id":"d104569cf5","ep":1045,"k":"빵의 전쟁","th":"부산 바게트","n":"밀로프","a":"부산 부산진구 동천로 5","c":"빵·디저트","m":"황치즈 바게트","v":1},{"id":"d104551452","ep":1045,"k":"빵의 전쟁","th":"부산 바게트","n":"베이크호네","a":"부산 수영구 망미동 592-2","c":"빵·디저트","m":"바게트, 크루아상","v":1},{"id":"d1045ba5e6","ep":1045,"k":"달인","n":"안중풍년떡집","a":"경기 평택시 안중읍 안중로117번길 1","c":"떡·간식","m":"호박시루떡, 호박백설기","w":["택배"],"v":1},{"id":"d104566386","ep":1045,"k":"달인","n":"고향맛깔김치나물","a":"서울 양천구 목동 615-1","c":"한식","m":"군산식 김치","w":["택배"],"t":"모녀가 운영","v":1},{"id":"d1046992df","ep":1046,"k":"은둔식달","n":"강화국수","a":"인천 강화군 강화읍 동문안길 12-1","c":"면","m":"양념장 없는 비빔국수, 잔치국수","v":1},{"id":"d10463d9ef","ep":1046,"k":"달인","n":"돌고래순두부","a":"부산 중구","c":"한식","m":"순두부","t":"부산 노포 덕후 추천","v":1},{"id":"d1046ac0a2","ep":1046,"k":"달인","n":"송헌집","a":"부산 수영구 민락동 171-19","c":"한식","m":"떡갈비","t":"부산 노포 덕후 추천","v":1},{"id":"d1046a4a3b","ep":1046,"k":"달인","n":"백객도","a":"부산 (구·동 확인 필요)","c":"중식","m":"간짜장","w":["한정수량"],"t":"하루 3시간만 여는 간짜장집","v":1},{"id":"d1046cf118","ep":1046,"k":"달인","n":"이재모피자 본점","a":"부산 중구 신창동1가 2-1","c":"양식","m":"치즈크러스트 피자","w":["웨이팅"],"t":"부산 노포 덕후 추천","v":1},{"id":"d10467d8ad","ep":1046,"k":"달인","n":"지우분식","a":"부산 동래구 온천동 1850","c":"분식","m":"고추돈까스","t":"부산 노포 덕후 추천","v":1},{"id":"d1047fc241","ep":1047,"k":"은둔식달","n":"수원만두","a":"경기 수원시 팔달구 창룡대로8번길 6","c":"분식","m":"군만두, 찐만두","t":"면수로 반죽한 군만두","v":1},{"id":"d1047e9220","ep":1047,"k":"달인","n":"내가만든고로케찹쌀떡","a":"경북 경주시 안강읍 구부랑4길 14-8","c":"떡·간식","m":"찹쌀떡, 찹쌀떡 고로케","w":["택배"],"v":1},{"id":"d10470378b","ep":1047,"k":"달인","n":"낙원떡방","a":"인천 부평구 부평문화로 47","c":"떡·간식","m":"호박설기, 콩설기","w":["택배"],"v":1},{"id":"d10483fc4e","ep":1048,"k":"은둔식달","n":"대관원","a":"서울 영등포구 당산로37길 1","c":"중식","m":"삼선간짜장, 게살삼슬, 유린기","tel":"02-2068-8791","t":"화교 3대째, 서울 3대 간짜장","v":1},{"id":"d1048dffad","ep":1048,"k":"달인","n":"써이포차나","a":"서울 도봉구 도봉로169나길 42","c":"일식·아시안","m":"태국 쌀국수, 미고렝, 팟타이","v":1},{"id":"d1049dc056","ep":1049,"k":"은둔식달","n":"교다이야","a":"서울 마포구 성지길 39","c":"면","m":"붓카케우동","w":["웨이팅"],"t":"9년 연속 미쉐린 빕구르망","also":["미쉐린"],"v":1},{"id":"d10495b820","ep":1049,"k":"빵의 전쟁","th":"우유생크림식빵","n":"상동생식빵","a":"경기 부천시 원미구 조마루로97번길 34-4","c":"빵·디저트","m":"생식빵","v":1},{"id":"d104932ee8","ep":1049,"k":"빵의 전쟁","th":"우유생크림식빵","n":"바담브레드","a":"경기 의정부시 용현로159번길 18","c":"빵·디저트","m":"바담식빵","v":1},{"id":"d10495e275","ep":1049,"k":"빵의 전쟁","th":"우유생크림식빵","n":"박쿤스트","a":"서울 관악구 관악로24길 63","c":"빵·디저트","m":"호밀 깜빠뉴","v":1},{"id":"d1049da97c","ep":1049,"k":"빵의 전쟁","th":"우유생크림식빵","n":"그대를 위한 식빵","a":"서울 구로구 고척로27길 54","c":"빵·디저트","m":"우유생크림식빵","v":1},{"id":"d1049401aa","ep":1049,"k":"빵의 전쟁","th":"우유생크림식빵","n":"추계제빵소","a":"서울 영등포구 도신로60길 18","c":"빵·디저트","m":"잡곡식빵","v":1},{"id":"d105066e00","ep":1050,"k":"은둔식달","n":"옛진미칼국수","a":"경기 광명시 오리로 932","c":"면","m":"칼국수, 만두칼국수","t":"칼국수 900원 시절부터 40년","v":1},{"id":"d10501d18a","ep":1050,"k":"달인","n":"풍년떡집","a":"인천 부평구 부평동 222-20","c":"떡·간식","m":"피자설기, 콘치즈설기","w":["택배"],"v":1},{"id":"d1050b1942","ep":1050,"k":"달인","n":"영도다리떡방","a":"부산 영도구 남항동1가 224-1","c":"떡·간식","m":"피자설기","w":["택배"],"v":1},{"id":"d1051cdddd","ep":1051,"k":"은둔식달","n":"홍성각","a":"인천 미추홀구 한나루로 494","c":"중식","m":"간짜장, 옛날 탕수육","v":1},{"id":"d1052c24aa","ep":1052,"k":"달인","n":"이흥용과자점 문현직영점","a":"부산 남구 수영로39번길 2-1","c":"빵·디저트","m":"소금빵, 누룩 발효 식사빵, 명란바게트","w":["조기품절"],"t":"김종철 달인, 하루 5,000개 소금빵","v":1},{"id":"d10538ec25","ep":1053,"k":"달인","n":"오미영피자","a":"충남 천안시 서북구 성성6로 7-18","c":"양식","m":"호두 수제 도우 피자","w":["웨이팅","택배"],"t":"임실 치즈, 3~4시간 웨이팅","v":1},{"id":"d1053ca241","ep":1053,"k":"빵의 전쟁","th":"과일 찹쌀떡","n":"모찌의 숲","a":"경기 구리시 검배로 9-1","c":"떡·간식","m":"딸기 찹쌀떡, 파인애플 찹쌀떡","v":1},{"id":"d10539404a","ep":1053,"k":"빵의 전쟁","th":"과일 찹쌀떡","n":"연희 카시야","a":"서울 서대문구 연희동 134-20","c":"떡·간식","m":"과일 찹쌀떡, 당고","v":1},{"id":"d10537ce97","ep":1053,"k":"빵의 전쟁","th":"과일 찹쌀떡","n":"오늘1307","a":"경기 화성시 동탄구 동탄반송1길 40-20","c":"떡·간식","m":"생딸기 모찌","v":1},{"id":"d105383251","ep":1053,"k":"빵의 전쟁","th":"과일 찹쌀떡","n":"생과룸","a":"경기 안양시 동안구 평촌대로127번길 85","c":"떡·간식","m":"망고치즈케이크 찹쌀떡","v":1},{"id":"d10543e8cd","ep":1054,"k":"은둔식달","n":"영순관","a":"서울 성북구 지봉로24길 19","c":"중식","m":"간짜장, 깐풍새우","tel":"02-926-5479","t":"보문동 3대 중식당","v":1},{"id":"d10542ffa3","ep":1054,"k":"은둔식달","n":"신진원","a":"서울 성북구 지봉로20길 43","c":"중식","m":"수타 손짜장, 탕수육","tel":"02-923-4405","t":"보문동 3대 중식당","v":1},{"id":"d10546d76c","ep":1054,"k":"은둔식달","n":"안동반점","a":"서울 성북구 고려대로1길 35-1","c":"중식","m":"잡채밥, 짜장면","tel":"02-923-4448","t":"보문동 3대 중식당","v":1},{"id":"d10541f79b","ep":1054,"k":"달인","n":"대마에스시","a":"서울 노원구 공릉동 323-10","c":"일식·아시안","m":"스페셜 초밥","t":"반지하에 숨은 초밥 달인","v":1},{"id":"d105587ec0","ep":1055,"k":"은둔식달","n":"신토불이묵집","a":"충남 예산군","c":"한식","m":"도토리 묵보쌈, 묵밥","t":"수덕사 가는 길목","v":1},{"id":"d1055f85dd","ep":1055,"k":"달인","n":"백일홍","a":"전북 전주시","c":"떡·간식","m":"찐빵","w":["택배"],"t":"10여 년 전 최강 달인전 찐빵 3대장","v":1},{"id":"d105541ff2","ep":1055,"k":"달인","n":"수복빵집","a":"경남 진주시 진주대로1088번길 8","c":"떡·간식","m":"찐빵","t":"10여 년 전 최강 달인전 찐빵 3대장","v":1},{"id":"d10552a4a5","ep":1055,"k":"달인","n":"철규분식","a":"경북 포항시 남구 구룡포읍 구룡포리 987-7","c":"떡·간식","m":"찐빵","t":"70세 넘은 달인이 매일 아침 빚는 찐빵","v":1},{"id":"d10562f8dc","ep":1056,"k":"은둔식달","n":"만만소흘","a":"서울 중구 퇴계로8길 20","c":"중식","m":"봉황교, 딤섬","t":"50년 넘게 봉황교를 빚은 남대문 화상 식당(지도에는 ‘만만’으로도 나와요)","v":1},{"id":"d10577c8ab","ep":1057,"k":"은둔식달","n":"백세칼국수","a":"서울 마포구 마포대로12길 17","c":"면","m":"칼국수, 수제 왕만두, 만두전골","w":["택배"],"h":"월~토 11:00~22:00, 일 휴무","tel":"02-362-1085","t":"55년 전통","v":1},{"id":"d105740971","ep":1057,"k":"달인","n":"잠실 호떡매니아","a":"서울 송파구 석촌호수로 72-4","c":"떡·간식","m":"찹쌀호떡","w":["웨이팅"],"h":"매일 11:00~21:00","t":"20년째 부부가 운영, 청결 관리로 유명","v":1},{"id":"d105812188","ep":1058,"k":"달인","n":"띤꾸이","a":"서울 강남구 신사동 543-3","c":"일식·아시안","m":"쌀국수, 분짜, 반미, 스프링롤","w":["웨이팅"],"t":"2027 미쉐린 가이드 선정, 쩐반닌 달인","also":["미쉐린"],"v":1},{"id":"d105811e30","ep":1058,"k":"달인","n":"잉글","a":"서울 성동구 성수동1가 13-383","c":"양식","m":"바비큐 샌드위치","v":1},{"id":"d1058463c0","ep":1058,"k":"달인","n":"오도넛 한남점","a":"서울 용산구 한남동 683-57","c":"빵·디저트","m":"대만 도넛","v":1}];
+const EPS=[[1013,"2026-01-05","22000625129","국내 유일 색동 원단의 달인 外"],[1014,"2026-01-12","22000625448","불가마 아우프구스 달인 外"],[1015,"2026-01-19","22000625780","동대문 떡볶이 달인 外"],[1016,"2026-01-26","22000626214","두바이 쫀득 쿠키 달인 外"],[1017,"2026-02-02","22000626480","애견 유치원 선생님 달인 外"],[1018,"2026-02-09","22000626704","캘리포니아 롤 달인 外"],[1019,"2026-02-16","22000626888","설날 특집 빵의 전쟁 - 대한민국 최고의 찹쌀떡 外"],[1020,"2026-02-23","22000627032","은둔식달 - 서울 최고의 중식 外"],[1021,"2026-03-02","22000627209","맑은 버터 빵의 달인 外"],[1022,"2026-03-16","22000627755","은둔식달 - 김포를 뒤흔든 外"],[1023,"2026-03-23","22000628014","39년·55년 만에 세상에 알려진 숨어 있는 찹쌀떡 달인 外"],[1024,"2026-03-30","22000628256","단춧구멍 뚫기 달인 外"],[1025,"2026-04-06","22000628557","비후카츠 달인 外"],[1026,"2026-04-13","22000628830","은둔식달 - 비빔국수 外"],[1027,"2026-04-20","22000629099","오사카에서 온 초밥 달인 外"],[1028,"2026-04-27","22000629399","경기도를 평정한 도넛 달인 外"],[1029,"2026-05-04","22000629587","은둔식달 - 마포 김치찌개·을지로 골뱅이 소면 外"],[1030,"2026-05-11","22000629988","동해에서 온 막국수 달인 外"],[1031,"2026-05-18","22000630384","평양냉면의 달인 外"],[1032,"2026-05-25","22000630636","모종 심기 가족 달인 外"],[1033,"2026-06-01","22000630989","빵의 전쟁 - 전국 최고의 단팥빵 外"],[1034,"2026-06-08","22000631316","산딸기 바게트 달인 外"],[1035,"2026-06-15","22000631652","취사병 출신 우동 면 말기 달인 外"],[1036,"2026-06-22","22000631971","상추 쌈 탕수육 달인 外"],[1037,"2026-06-29","22000632284","강원도 양양, 전설의 막국수 달인 外"],[1038,"2026-07-06","22000632575","은둔식달 - 전설의 트럭 보쌈, 인천 김치 보쌈 外"],[1039,"2026-07-13","22000632896","은둔식달 - 부천 탕수육&간짜장 달인 外"],[1040,"2026-07-20","22000633172","빵의 전쟁 - 에그타르트 外"],[1041,"2026-07-27","22000633461","은둔식달 - 속초 찹쌀떡 外"],[1042,"2026-08-03","22000633742","은둔식달 - 서울 3대 콩국수 外"],[1043,"2026-08-10","22000634172","은둔식달 - 파주 냉면 外"],[1044,"2026-08-17","22000634421","은둔식달 - 연탄 석쇠 불고기의 전설 外"],[1045,"2026-08-24","22000634832","빵의 전쟁 - 부산 최고의 바게트 外"],[1046,"2026-08-31","22000635153","은둔식달 - 양념장 없는 강화도 비빔국수 外"],[1047,"2026-09-07","22000635420","경주 찹쌀떡·찹쌀떡 고로케 달인 外"],[1048,"2026-09-14","22000635803","은둔식달 - 서울 3대 간짜장 外"],[1049,"2026-10-05","22000637533","은둔식달 - 9년 연속 M슐랭 강북 최고 우동 外"],[1050,"2026-10-12","22000638101","은둔식달 - 40년 세월을 지켜온 서민의 칼국수 外"],[1051,"2026-10-19","22000638435","조회수 600만 연필 깎는 어머니 外"],[1052,"2026-10-26","22000638784","소금빵·누룩 발효 식사빵 달인 外"],[1053,"2026-11-02","22000639191","전국에서 가장 핫한 천안 피자 달인 外"],[1054,"2026-11-09","22000639573","장사의 달인 - 남대문 스카프 아저씨 外"],[1055,"2026-11-16","22000639864","대한민국 3대 찐빵, 10년 후 이야기 外"],[1056,"2026-11-23","22000640186","붕어빵 청년 달인의 숨은 이야기 外"],[1057,"2026-11-30","22000640556","은둔식달 - 강북 최고의 칼국수·만두 外"],[1058,"2026-12-07","22000640857","2027 미쉐린 선정 베트남 분짜·쌀국수 달인 外"]];
+const WARS=[[1019,"찹쌀떡","설날 특집. 전국 10곳의 당일 공수 찹쌀떡 비교"],[1022,"통밀빵","1022~1023회. 기존 강자 3곳 vs 신흥 강자 5곳"],[1024,"식빵","기존 달인 vs SNS 신흥 강자, 명장 심사"],[1026,"소금빵","1026~1027회. 결승은 무뜨 vs 핫코베이커리"],[1028,"호박떡","호박시루떡·단호박설기 대결"],[1030,"크루아상","크루아상 챔피언십 대상 수상자, 10년 만에 부활한 베이커리 등"],[1033,"단팥빵","전국 단팥빵 명가 대결"],[1036,"서울 바게트","서울 최고의 바게트"],[1040,"에그타르트","마카오식 1세대부터 프랑스 제과학교 출신까지"],[1043,"치즈케이크","1042~1043회. 서울 최고의 치즈케이크"],[1045,"부산 바게트","부산 바게트 6곳"],[1049,"우유생크림식빵","우유생크림식빵 대결"],[1053,"과일 찹쌀떡","서울·경기 과일 찹쌀떡 대결"]];
+const GEO=[["안중읍",36.986,126.93],["안강읍",35.99,129.23],["서울 관악구",37.478,126.951],["서울 강동구",37.53,127.124],["서울 서초구",37.484,127.033],["서울 양천구",37.517,126.866],["서울 노원구",37.654,127.056],["서울 도봉구",37.669,127.047],["부산 북구",35.197,128.99],["부산 금정구",35.243,129.092],["부산 부산진구",35.163,129.053],["광주 남구",35.133,126.902],["광주 북구",35.174,126.912],["부천",37.503,126.766],["광명",37.479,126.865],["남양주",37.636,127.216],["시흥",37.38,126.803],["평택",36.992,127.113],["원주",37.342,127.92],["예산",36.682,126.845],["서울 금천구",37.457,126.895],["서울 구로구",37.495,126.887],["서울 동작구",37.512,126.94],["부산 동래구",35.205,129.083],["부산 사하구",35.104,128.975],["부산 동구",35.129,129.045],["대구 북구",35.886,128.583],["성남",37.42,127.127],["구리",37.594,127.13],["동탄",37.2,127.07],["태백",37.164,128.986],["대부황금로",37.245,126.585],["대선로",37.3,126.8],["몽탄",34.93,126.53],["화정면",34.65,127.63],["강구면",36.36,129.39],["축산면",36.5,129.44],["구룡포",35.99,129.55],["감포",35.8,129.5],["함창",36.57,128.18],["지례면",35.98,128.04],["안계",36.38,128.43],["봉양면",36.3,128.63],["산북면",36.7,128.27],["문경읍",36.74,128.1],["한림",33.41,126.27],["구좌",33.52,126.85],["대정",33.22,126.25],["안덕",33.25,126.33],["오창",36.71,127.43],["목천",36.78,127.22],["부석면",36.7,126.37],["면천",36.82,126.66],["통진",37.69,126.6],["적성면",37.95,126.92],["일산동구",37.66,126.77],["덕양구",37.64,126.83],["용문면",37.48,127.6],["개군면",37.43,127.53],["양지읍",37.23,127.29],["수지구",37.32,127.1],["기흥구",37.28,127.11],["일동면",37.96,127.32],["내촌면",37.8,127.24],["소흘",37.78,127.15],["광적면",37.82,126.98],["은현면",37.89,127.01],["강천면",37.27,127.73],["진해",35.13,128.71],["성산구",35.2,128.7],["삼천포",34.93,128.07],["동동",34.93,128.07],["사천읍",35.08,128.09],["서포면",35.0,127.96],["사등면",34.93,128.53],["가야면",35.8,128.1],["삼가면",35.42,128.12],["묘산면",35.65,128.1],["가례면",35.35,128.2],["무안면",35.46,128.66],["남지",35.39,128.47],["신안면",35.3,127.94],["금서면",35.43,127.83],["문척면",35.18,127.47],["별량",34.87,127.43],["황등",36.01,126.96],["소양면",35.87,127.26],["봉동",35.94,127.16],["고산면",36.01,127.22],["성내면",35.52,126.62],["신림면",35.5,126.75],["백수읍",35.28,126.4],["황룡면",35.3,126.75],["북하면",35.4,126.82],["진월면",34.97,127.75],["청소면",36.42,126.58],["성주면",36.33,126.69],["남포면",36.3,126.58],["영인면",36.84,126.97],["도고면",36.76,126.91],["배방",36.78,127.07],["금남면",36.46,127.28],["장군면",36.52,127.2],["하빈면",35.89,128.43],["강현면",38.13,128.62],["서면 고인",38.03,128.55],["화촌면",37.75,127.98],["인제읍",38.04,128.2],["동내면",37.85,127.75],["언양",35.565,129.126],["중앙탑",37.01,127.86],["동량면",37.03,127.97],["강화",37.746,126.488],["내가면",37.71,126.4],["서울 마포구",37.556,126.922],["서울 영등포구",37.522,126.905],["서울 성동구",37.553,127.035],["서울 용산구",37.535,126.975],["서울 중구",37.563,126.993],["서울 종로구",37.573,126.979],["서울 중랑구",37.595,127.076],["서울 광진구",37.54,127.07],["서울 강남구",37.512,127.043],["서울 송파구",37.511,127.098],["서울 강서구",37.553,126.85],["서울 서대문구",37.57,126.938],["서울 은평구",37.59,126.918],["서울 성북구",37.605,127.01],["서울 동대문구",37.574,127.04],["부산 사상구",35.153,128.991],["부산 중구",35.101,129.03],["부산 남구",35.13,129.08],["부산 해운대구",35.16,129.163],["부산 영도구",35.08,129.06],["부산 수영구",35.15,129.108],["부산 기장군",35.2,129.225],["대구 중구",35.868,128.598],["대구 남구",35.846,128.593],["대구 수성구",35.858,128.63],["대구 달서구",35.83,128.533],["대구 동구",35.886,128.636],["대구 서구",35.872,128.559],["대구 달성군",35.775,128.431],["인천 중구",37.474,126.622],["인천 제물포구",37.474,126.64],["인천 동구",37.48,126.64],["인천 미추홀구",37.463,126.65],["인천 연수구",37.41,126.678],["인천 남동구",37.447,126.731],["인천 부평구",37.507,126.722],["인천 계양구",37.537,126.738],["인천 서해구",37.54,126.66],["대전 동구",36.32,127.44],["대전 중구",36.325,127.418],["대전 서구",36.34,127.385],["대전 유성구",36.37,127.345],["광주 광산구",35.14,126.794],["광주 동구",35.146,126.923],["광주 서구",35.152,126.89],["울산 남구",35.54,129.33],["울산 동구",35.505,129.417],["울산 울주군",35.562,129.242],["세종",36.48,127.289],["하남",37.539,127.215],["안산",37.322,126.831],["김포",37.615,126.716],["파주",37.76,126.78],["고양",37.658,126.832],["양평",37.492,127.488],["수원",37.264,127.029],["안양",37.394,126.957],["의왕",37.345,126.968],["과천",37.429,126.988],["포천",37.895,127.2],["여주",37.298,127.637],["이천",37.272,127.435],["용인",37.241,127.178],["의정부",37.738,127.034],["양주",37.785,127.046],["양양",38.075,128.619],["속초",38.207,128.592],["홍천",37.697,127.889],["춘천",37.881,127.73],["강릉",37.752,128.876],["동해",37.525,129.114],["삼척",37.45,129.165],["인제",38.07,128.17],["충주",36.991,127.926],["청주",36.642,127.489],["천안",36.815,127.114],["공주",36.447,127.119],["당진",36.89,126.646],["태안",36.746,126.298],["서산",36.785,126.45],["홍성",36.601,126.661],["아산",36.79,127.002],["보령",36.333,126.613],["고창",35.436,126.702],["전주",35.824,127.148],["군산",35.968,126.737],["익산",35.948,126.958],["완주",35.905,127.162],["여수",34.76,127.662],["나주",35.016,126.711],["무안",34.99,126.482],["담양",35.321,126.988],["순천",34.951,127.487],["목포",34.812,126.392],["구례",35.203,127.463],["장성",35.302,126.785],["영광",35.277,126.512],["함평",35.066,126.517],["광양",34.941,127.696],["구미",36.12,128.345],["포항",36.019,129.344],["안동",36.568,128.729],["영덕",36.415,129.365],["상주",36.411,128.159],["의성",36.353,128.697],["경주",35.856,129.225],["경산",35.825,128.741],["김천",36.14,128.114],["문경",36.587,128.187],["함양",35.521,127.725],["산청",35.416,127.873],["하동",35.067,127.751],["사천",35.004,128.064],["거제",34.881,128.621],["진주",35.18,128.108],["통영",34.854,128.433],["창원",35.228,128.681],["합천",35.567,128.166],["의령",35.322,128.262],["밀양",35.504,128.747],["창녕",35.545,128.492],["서귀포",33.254,126.56],["제주",33.5,126.531],["서울",37.5665,126.978],["부산",35.1796,129.0756],["대전",36.3504,127.3845],["인천",37.4563,126.7052],["광주",35.1595,126.8526],["대구",35.8714,128.6014]];
+const ORIGINS=[['서울시청',37.5665,126.978],['강남역',37.4979,127.0276],['홍대입구',37.5572,126.9245],['잠실',37.5133,127.1001],['인천',37.4563,126.7052],['수원',37.2636,127.0286],['고양 일산',37.6584,126.832],['춘천',37.8813,127.7298],['강릉',37.7519,128.8761],['대전',36.3504,127.3845],['청주',36.6424,127.489],['천안',36.8151,127.1139],['대구',35.8714,128.6014],['경주',35.8562,129.2247],['포항',36.019,129.3435],['부산역',35.1151,129.042],['해운대',35.1587,129.1604],['울산',35.5384,129.3114],['창원',35.228,128.681],['진주',35.18,128.108],['광주',35.1595,126.8526],['전주',35.8242,127.148],['여수',34.7604,127.6622],['목포',34.812,126.392],['제주시',33.4996,126.5312]];
+const SIDO=['서울','부산','대구','인천','광주','대전','울산','세종','경기','강원','충북','충남','전북','전남','경북','경남','제주'];
+const CATS=['빵·디저트','떡·간식','면','중식','한식','분식','일식·아시안','양식'];
+const CORNERS=[['all','전체'],['은둔식달','은둔식달'],['빵의 전쟁','빵의 전쟁'],['달인','달인']];
+const TAGS_VISIT=['웨이팅','오픈런','한정수량','조기품절','예약'];
+const REPORTS=['','폐업','이전','휴업','영업 확인'];
+const $=s=>document.querySelector(s);
+const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const ls={get(k,d){try{const v=localStorage.getItem(k);return v?JSON.parse(v):d}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
+let fav=new Set(ls.get('dal_fav',[])),done=new Set(ls.get('dal_done',[])),memo=ls.get('dal_memo',{}),rate=ls.get('dal_rate',{}),custom=ls.get('dal_custom',[]),sheetRows=ls.get('dal_sheet',[]),report=ls.get('dal_report',{}),win=ls.get('dal_win',{});
+const save=()=>{ls.set('dal_fav',[...fav]);ls.set('dal_done',[...done]);ls.set('dal_memo',memo);ls.set('dal_rate',rate);ls.set('dal_custom',custom);ls.set('dal_report',report);ls.set('dal_win',win)};
+const st={view:'list',q:'',corner:'all',cat:'all',region:'all',sort:'ep',mine:'all',openNow:false,sel:null,limit:60,origin:ls.get('dal_origin',null),course:null};
+
+/* ---------- 회차 ---------- */
+const EPI=new Map(EPS.map(([ep,d,id,t])=>[ep,{ep,d,id,t,base:1}]));
+const epOf=ep=>EPI.get(+ep);
+const sbsUrl=id=>`https://m.programs.sbs.co.kr/culture/lifemaster/vod/55733/${id}`;
+const dShort=d=>d?d.slice(5).replace('-','.'):'';
+const epLabel=x=>{const e=epOf(x.ep);return x.ep?`${x.ep}회${e?' · '+dShort(e.d):''}`:'회차 미확인'};
+
+/* ---------- 좌표 ---------- */
+const hj=(t,m)=>{let h=7;for(const c of t)h=(h*31+c.charCodeAt(0))|0;return((Math.abs(h)%1000)/1000-.5)*m};
+const sidoOf=a=>{const f=(a||'').trim().split(/\s+/)[0];return SIDO.find(s=>f.startsWith(s))||'미확인'};
+function place(x){x.r=sidoOf(x.a);if(typeof x.lat==='number')return;const g=GEO.find(([k])=>(x.a||'').includes(k));if(!g)return;const rough=/확인 필요/.test(x.a);const m=rough?.03:.007;x.lat=g[1]+hj(x.n,m);x.lng=g[2]+hj(x.n+x.a,m*1.2)}
+BASE.forEach(place);sheetRows.forEach(place);custom.forEach(place);
+let ALL=[];const rebuild=()=>{const keys=new Set(BASE.map(x=>x.n+'|'+x.a));ALL=BASE.concat(sheetRows.filter(x=>!keys.has(x.n+'|'+x.a)),custom)};rebuild();
+const byId=id=>ALL.find(x=>x.id===id);
+const toast=m=>{const t=$('#toast');t.textContent=m;t.classList.add('on');clearTimeout(toast.h);toast.h=setTimeout(()=>t.classList.remove('on'),2400)};
+const qOf=x=>{const a=/확인 필요/.test(x.a||'')?(x.r!=='미확인'?x.r:''):(x.a||'').replace(/\(.*?\)/g,'').split(' ').slice(0,3).join(' ');return (x.n.replace(/\s*\(.*?\)/g,'').replace(/'.'\s*/g,'')+' '+a).trim()};
+
+/* ---------- 다른 방송 겹침 ---------- */
+let jhmNames=new Set();
+const norm=s=>String(s||'').replace(/\(.*?\)|\s|본점|직영점|[^\p{L}\p{N}]/gu,'').toLowerCase();
+const alsoOf=x=>{const a=[...(x.also||[])];if(x.v&&jhmNames.has(norm(x.n)))a.unshift('전현무계획');return a};
+
+/* ---------- 영업시간 ---------- */
+const DAYS='일월화수목금토',ORD='월화수목금토일';
+function parseDays(s){if(s==='매일')return[0,1,2,3,4,5,6];const out=new Set();for(const part of s.split('·')){const m=part.split('~');if(m.length===2){let a=ORD.indexOf(m[0]),b=ORD.indexOf(m[1]);if(a<0||b<0)continue;for(let i=a,n=0;n<7;i=(i+1)%7,n++){out.add(DAYS.indexOf(ORD[i]));if(i===b)break}}else{const i=DAYS.indexOf(part);if(i>=0)out.add(i)}}return[...out]}
+function parseHours(h){if(!h)return null;if(/24시간/.test(h))return{all:1};const rules=[];for(const seg of h.split(/,\s*(?![^()]*\))/)){const m=seg.trim().match(/^(매일|[월화수목금토일~·]+)\s+(.*)$/);if(!m)continue;const days=parseDays(m[1]),rest=m[2];const t=rest.match(/(\d{1,2}):(\d{2})\s*~\s*(\d{1,2}):(\d{2})/);if(!t){if(/휴무/.test(rest))rules.push({days,off:1});continue}const o=+t[1]*60+ +t[2];let c=+t[3]*60+ +t[4];if(c<=o)c+=1440;const b=rest.match(/브레이크\s*(\d{1,2}):(\d{2})\s*~\s*(\d{1,2}):(\d{2})/);rules.push({days,o,c,b:b?[+b[1]*60+ +b[2],+b[3]*60+ +b[4]]:null})}return rules.length?{rules}:null}
+const fmt=m=>String(Math.floor(m/60)%24).padStart(2,'0')+':'+String(m%60).padStart(2,'0');
+function status(x){if(x._h===undefined)x._h=parseHours(x.h);const P=x._h;if(!P)return null;if(P.all)return{k:'open',t:'24시간 영업'};const now=new Date(),d=now.getDay(),mn=now.getHours()*60+now.getMinutes();const rf=dd=>{let r=null;for(const q of P.rules)if(q.days.includes(dd))r=q;return r};const pv=rf((d+6)%7);if(pv&&!pv.off&&pv.c>1440&&mn<pv.c-1440)return{k:'open',t:'영업중 · '+fmt(pv.c)+' 마감'};const r=rf(d);if(!r)return null;if(r.off)return{k:'off',t:'오늘 휴무'};if(mn<r.o)return{k:'before',t:fmt(r.o)+' 오픈'};if(mn>=r.c)return{k:'closed',t:'영업 종료'};if(r.b&&mn>=r.b[0]&&mn<r.b[1])return{k:'break',t:'브레이크 · '+fmt(r.b[1])+' 재개'};return{k:'open',t:'영업중 · '+fmt(r.c)+' 마감'}}
+const stHtml=x=>{const s=status(x);return s?`<span class="st ${s.k}">${esc(s.t)}</span>`:''};
+
+/* ---------- 거리 ---------- */
+const dist=(a,b,c,d)=>{const R=6371,r=Math.PI/180,x=Math.sin((c-a)*r/2)**2+Math.cos(a*r)*Math.cos(c*r)*Math.sin((d-b)*r/2)**2;return 2*R*Math.asin(Math.sqrt(x))};
+const dOf=x=>st.origin&&x.lat!=null?dist(st.origin.lat,st.origin.lng,x.lat,x.lng):Infinity;
+const km=v=>v===Infinity?'':v<1?'1km 이내':`약 ${v<10?v.toFixed(1):Math.round(v)}km`;
+
+/* ---------- 비밀번호 ---------- */
+async function sha(t){if(window.crypto&&crypto.subtle){const b=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(t));return[...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,'0')).join('')}return''}
+let authed=false;try{authed=sessionStorage.getItem('dal_ok')===PW_HASH||localStorage.getItem('dal_ok')===PW_HASH}catch(e){}
+if(authed)$('#gate').remove();else setTimeout(()=>$('#pw')&&$('#pw').focus(),50);
+$('#gateForm')?.addEventListener('submit',async e=>{e.preventDefault();const h=await sha($('#pw').value.trim());
+ if(h===PW_HASH){try{sessionStorage.setItem('dal_ok',h);if($('#pwKeep').checked)localStorage.setItem('dal_ok',h)}catch(e){}$('#gate').remove();fitTo(lastV,true)}
+ else{$('#pwErr').textContent='비밀번호가 맞지 않아요.';$('#pw').select()}});
+
+/* ---------- 필터 ---------- */
+const hasTag=(x,t)=>(x.w||[]).includes(t);
+function view(){const q=st.q.toLowerCase();let r=ALL.filter(x=>
+  (st.corner==='all'||x.k===st.corner)&&(st.cat==='all'||x.c===st.cat)&&(st.region==='all'||x.r===st.region)&&
+  (!st.openNow||(status(x)||{}).k==='open')&&
+  (st.mine==='all'||(st.mine==='fav'&&fav.has(x.id))||(st.mine==='done'&&done.has(x.id))||(st.mine==='todo'&&!done.has(x.id))||(st.mine==='tag'&&TAGS_VISIT.some(t=>hasTag(x,t)))||(st.mine==='ship'&&hasTag(x,'택배'))||(st.mine==='also'&&alsoOf(x).length)||(st.mine==='unv'&&!x.v))&&
+  (!q||[x.n,x.a,x.m,x.c,x.k,x.th,x.t,(x.w||[]).join(' '),alsoOf(x).join(' '),memo[x.id],x.ep&&x.ep+'회',(epOf(x.ep)||{}).t].join(' ').toLowerCase().includes(q)));
+ if(st.view==='near')return r.filter(x=>x.lat!=null).sort((a,b)=>dOf(a)-dOf(b));
+ const so={ep:(a,b)=>(b.ep||0)-(a.ep||0)||a.n.localeCompare(b.n,'ko'),old:(a,b)=>(a.ep||9999)-(b.ep||9999)||a.n.localeCompare(b.n,'ko'),region:(a,b)=>a.r.localeCompare(b.r,'ko')||(a.a||'').localeCompare(b.a||'','ko'),name:(a,b)=>a.n.localeCompare(b.n,'ko'),rate:(a,b)=>(rate[b.id]||0)-(rate[a.id]||0)||a.n.localeCompare(b.n,'ko')};
+ return r.sort(so[st.sort]||so.ep)}
+function chips(){
+ $('#cornerChips').innerHTML=CORNERS.map(([v,l])=>`<button class="chip" data-k="${esc(v)}" aria-pressed="${st.corner===v}">${l}</button>`).join('')+`<button class="chip open" id="openNow" aria-pressed="${st.openNow}">지금 영업중</button>`;
+ $('#catChips').innerHTML=['all',...CATS].map(c=>`<button class="chip" data-c="${esc(c)}" aria-pressed="${st.cat===c}">${c==='all'?'모든 분류':esc(c)}</button>`).join('');
+ const regs=SIDO.filter(s=>ALL.some(x=>x.r===s)).concat(ALL.some(x=>x.r==='미확인')?['미확인']:[]);
+ $('#region').innerHTML=`<option value="all">전국</option>`+regs.map(r=>`<option ${st.region===r?'selected':''}>${r}</option>`).join('');
+ document.querySelectorAll('.tabs button').forEach(b=>b.setAttribute('aria-selected',b.dataset.v===st.view));$('#nearBox').hidden=st.view!=='near'}
+const repTag=x=>report[x.id]&&report[x.id]!=='영업 확인'?`<span class="tag x">${esc(report[x.id])}</span>`:'';
+function tagsHtml(x){const a=alsoOf(x);return `<span class="tag ${x.k==='은둔식달'?'h':x.k==='빵의 전쟁'?'b':''}">${esc(x.k==='빵의 전쟁'&&x.th?'빵의 전쟁 · '+x.th:x.k)}</span>${win[x.id]?'<span class="tag win">🏆 우승</span>':''}${(x.w||[]).map(t=>`<span class="tag w">${esc(t)}</span>`).join('')}${a.map(t=>`<span class="tag a">${esc(t)}</span>`).join('')}${x.v?'':'<span class="tag u">확인 필요</span>'}${repTag(x)}${stHtml(x)}`}
+function card(x,i){const d=st.view==='near'?km(dOf(x)):'';const reg=/확인 필요/.test(x.a||'')?(x.r==='미확인'?'위치 미확인':x.r):(x.a||'').split(' ').slice(0,2).join(' ');
+ return `<button class="card ${st.sel===x.id?'on':''}" data-id="${esc(x.id)}"><span class="num">${i+1}</span><span><span class="h3">${esc(x.n)}</span><span class="meta">${esc(reg)} · ${esc(epLabel(x))} · ${esc(x.c||'')}${d?' · '+esc(d):''}</span>${x.m?`<span class="menu">${esc(x.m)}</span>`:''}<span>${tagsHtml(x)}</span></span><span class="marks">${fav.has(x.id)?'<span class="fv">♥</span>':''}${done.has(x.id)?'<span>✓</span>':''}${rate[x.id]?`<span>★${rate[x.id]}</span>`:''}</span></button>`}
+
+/* ---------- 회차별 · 빵의 전쟁 ---------- */
+function courses(v){const g=new Map();for(const x of v){if(!x.ep)continue;if(!g.has(x.ep))g.set(x.ep,[]);g.get(x.ep).push(x)}
+ return [...g.entries()].sort((a,b)=>b[0]-a[0]).map(([ep,xs])=>({k:String(ep),ep,xs:xs.sort((a,b)=>(a.k===b.k?0:a.k==='은둔식달'?-1:1)||a.n.localeCompare(b.n,'ko'))}))}
+function courseCard(c){const e=epOf(c.ep)||{};const on=st.course===c.k;
+ return `<div class="course ${on?'on':''}"><h3>${c.ep}회 <span class="meta" style="display:inline">${esc(dShort(e.d))} · ${c.xs.length}곳</span></h3><div class="meta">${esc(e.t||'')}</div>${e.id?`<a class="sbs" href="${sbsUrl(e.id)}" target="_blank" rel="noopener">SBS 회차 정보 보기</a>`:''}
+ <ol>${c.xs.map(x=>`<li><button data-id="${esc(x.id)}">${esc(x.n)}</button><span>${esc(x.r)}${done.has(x.id)?' ✓':''}</span></li>`).join('')}</ol>
+ <div class="prow"><button class="btn sm ${on?'solid':''}" data-course="${c.k}">${on?'지도 동선 끄기':'지도에 동선 보기'}</button>${c.xs.filter(x=>x.lat!=null).length>1?`<a class="btn sm" href="${routeUrl(c.xs.filter(x=>x.lat!=null))}" target="_blank" rel="noopener">구글 경로</a>`:''}</div></div>`}
+function newEpCards(){const used=new Set(ALL.map(x=>+x.ep));return [...EPI.values()].filter(e=>!e.base&&!used.has(e.ep)).sort((a,b)=>b.ep-a.ep).map(e=>`<div class="newep"><h3>새 회차 ${e.ep}회 · ${esc(dShort(e.d))}</h3><div class="meta">${esc(e.t||'')}</div>${e.desc?`<p>${esc(e.desc)}</p>`:''}<p>자동으로 들어온 회차예요. 소개된 가게 이름은 아직 확인하지 못했어요.</p><div class="prow">${e.id?`<a class="btn sm" href="${sbsUrl(e.id)}" target="_blank" rel="noopener">SBS 회차 정보</a>`:''}<button class="btn sm solid" data-addep="${e.ep}">이 회차 가게 추가</button></div></div>`).join('')}
+function warCards(v){const ids=new Set(v.map(x=>x.id));return WARS.slice().sort((a,b)=>b[0]-a[0]).map(([ep,th,note])=>{const xs=ALL.filter(x=>x.th===th&&ids.has(x.id));const all=ALL.filter(x=>x.th===th);const e=epOf(ep)||{};const k='war:'+th;const on=st.course===k;
+ if(!xs.length&&all.length)return '';
+ return `<div class="war ${on?'on':''}"><h3><button data-course="${esc(k)}">${esc(th)}</button><span class="meta">${ep}회 · ${esc(dShort(e.d))}</span></h3><div class="meta">${esc(note)}</div>
+ ${xs.length?`<ul>${xs.map(x=>`<li><button data-id="${esc(x.id)}" class="${win[x.id]?'w1':''}"><span>${win[x.id]?'🏆 ':''}${esc(x.n)}</span><span class="meta" style="display:inline">${esc(x.r)}${done.has(x.id)?' ✓':''}</span></button></li>`).join('')}</ul>`:'<div class="none">참가 빵집 이름을 아직 확인하지 못했어요. 알게 되면 ‘+ 추가’로 넣어 주세요.</div>'}
+ <div class="prow">${e.id?`<a class="btn sm" href="${sbsUrl(e.id)}" target="_blank" rel="noopener">SBS 회차</a>`:''}${xs.filter(x=>x.lat!=null).length>1?`<button class="btn sm ${on?'solid':''}" data-course="${esc(k)}">${on?'빵지순례 동선 끄기':'빵지순례 동선'}</button>`:''}</div></div>`}).join('')}
+function routeUrl(xs){const q=xs.map(x=>encodeURIComponent(qOf(x)));let u=`https://www.google.com/maps/dir/?api=1&origin=${q[0]}&destination=${q[q.length-1]}`;if(q.length>2)u+=`&waypoints=${q.slice(1,-1).join('%7C')}`;return u}
+const courseXs=()=>{if(!st.course)return[];if(st.course.startsWith('war:')){const th=st.course.slice(4);return ALL.filter(x=>x.th===th)}return ALL.filter(x=>String(x.ep)===st.course)};
+
+/* ---------- 진행률 ---------- */
+function progress(){const tot=BASE.length+custom.length;const d=ALL.filter(x=>done.has(x.id)).length;const p=tot?Math.round(d/tot*100):0;
+ $('#progBar').style.width=p+'%';$('#progTxt').textContent=`달인 맛집 정복 ${d} / ${tot}곳 (${p}%)`;const wv=ALL.filter(x=>fav.has(x.id)&&!done.has(x.id)).length;$('#progWant').textContent=wv?`가고 싶은 곳 ${wv}곳 남음`:''}
+
+function render(fit){
+ chips();const v=view();lastV=v;progress();
+ const newN=[...EPI.values()].filter(e=>!e.base).length;const cb=document.querySelector('.tabs [data-v=course]');cb.innerHTML='회차별'+(newN?`<span class="dot">새 ${newN}</span>`:'');
+ if(st.view==='war'){$('#cnt').textContent=WARS.length;$('#unit').textContent='개 대결';$('#cntSub').textContent=`참가 빵집 ${ALL.filter(x=>x.th).length}곳`;$('#list').innerHTML=warCards(v)||'<div class="empty">조건에 맞는 대결이 없어요.</div>'}
+ else if(st.view==='course'){const cs=courses(v);$('#cnt').textContent=cs.length;$('#unit').textContent='개 회차';$('#cntSub').textContent=`가게 ${v.length}곳`;
+  const shown=cs.slice(0,st.limit);$('#list').innerHTML=newEpCards()+(cs.length?shown.map(courseCard).join('')+(cs.length>st.limit?`<button class="btn more" id="moreBtn">회차 더 보기 (${cs.length-st.limit})</button>`:''):'<div class="empty">조건에 맞는 회차가 없어요.</div>')}
+ else{$('#cnt').textContent=v.length;$('#unit').textContent='곳';const unv=v.filter(x=>!x.v).length;$('#cntSub').textContent=st.view==='near'?(st.origin?`${st.origin.label} 기준`:'기준 위치를 고르세요'):(unv?`확인 필요 ${unv}곳 포함`:'');
+  const shown=v.slice(0,st.limit);$('#list').innerHTML=v.length?shown.map(card).join('')+(v.length>st.limit?`<button class="btn more" id="moreBtn">더 보기 (${v.length-st.limit}곳 남음)</button>`:''):'<div class="empty">조건에 맞는 가게가 없어요.<br>검색어나 필터를 바꿔 보세요.</div>'}
+ if(fit)fitTo(st.course?courseXs():v);else drawMap()}
+
+/* ---------- 지도 ---------- */
+const svg=$('#map');const K=81;const X=l=>(l-125.9)*K,Y=l=>(38.75-l)*100;
+const LAND=[[126.62,37.78],[126.95,37.95],[127.15,38.2],[127.55,38.32],[127.85,38.3],[128.1,38.32],[128.36,38.61],[128.55,38.3],[128.65,38.1],[128.9,37.8],[129.05,37.62],[129.2,37.4],[129.33,37.1],[129.4,36.8],[129.38,36.45],[129.45,36.2],[129.58,36.05],[129.5,35.85],[129.47,35.55],[129.35,35.3],[129.18,35.15],[129,35.05],[128.75,35.08],[128.55,35],[128.4,34.83],[128.05,34.9],[127.85,34.82],[127.65,34.7],[127.45,34.62],[127.25,34.52],[126.95,34.42],[126.62,34.3],[126.45,34.42],[126.3,34.7],[126.4,35],[126.35,35.25],[126.5,35.55],[126.62,35.85],[126.7,36],[126.55,36.25],[126.5,36.45],[126.3,36.62],[126.15,36.8],[126.4,36.92],[126.7,36.98],[126.82,37.18],[126.62,37.38],[126.58,37.55]];
+const HAN=[[126.78,37.62],[126.88,37.57],[126.94,37.53],[127,37.515],[127.06,37.528],[127.1,37.545],[127.19,37.575]];
+const CITY=[['서울',37.57,126.98],['춘천',37.88,127.73],['강릉',37.75,128.9],['대전',36.35,127.38],['대구',35.87,128.6],['부산',35.18,129.07],['광주',35.16,126.85],['전주',35.82,127.15],['제주',33.5,126.53]];
+const landD='M'+LAND.map(([a,b])=>X(a).toFixed(1)+','+Y(b).toFixed(1)).join('L')+'Z';
+const hanD='M'+HAN.map(([a,b])=>X(a).toFixed(2)+','+Y(b).toFixed(2)).join('L');
+const FULL={x:-8,y:-10,w:332,h:650};let vb={...FULL},anim=null,lastV=[];
+const ptOf=x=>[X(x.lng),Y(x.lat)];
+function drawMap(){const s=vb.w/FULL.w;const vis=lastV.filter(x=>x.lat!=null);const few=vis.length<=70;const r=(few?7:4.2)*s,fs=11*s;
+ svg.setAttribute('viewBox',`${vb.x} ${vb.y} ${vb.w} ${vb.h}`);
+ const idx=new Map(lastV.map((x,i)=>[x.id,i]));
+ const pins=vis.map(x=>{const[px,py]=ptOf(x);const on=st.sel===x.id;const i=idx.get(x.id);
+  return `<g class="pin" data-id="${esc(x.id)}" style="cursor:pointer"><circle cx="${px}" cy="${py}" r="${r*1.6}" fill="transparent"/>${on?`<circle cx="${px}" cy="${py}" r="${r*1.8}" fill="var(--yel)"/>`:''}<circle cx="${px}" cy="${py}" r="${r}" fill="var(--pin)" stroke="var(--land)" stroke-width="${r*.32}"/>${few?`<text x="${px}" y="${py+r*.38}" text-anchor="middle" font-size="${r*1.05}" font-weight="700" fill="var(--land)" font-family="Noto Sans KR" pointer-events="none">${i+1}</text>`:''}</g>`}).join('');
+ let route='';if(st.course){const xs=courseXs().filter(x=>x.lat!=null);if(xs.length>1)route=`<polyline points="${xs.map(x=>ptOf(x).join(',')).join(' ')}" fill="none" stroke="var(--yel)" stroke-width="${3*s}" stroke-dasharray="${6*s} ${4*s}" stroke-linecap="round"/>`+xs.map((x,i)=>{const[px,py]=ptOf(x);return `<g pointer-events="none"><circle cx="${px}" cy="${py}" r="${8*s}" fill="var(--yel)" stroke="var(--pin)" stroke-width="${1.5*s}"/><text x="${px}" y="${py+3*s}" text-anchor="middle" font-size="${9*s}" font-weight="700" fill="#1a1714" font-family="Noto Sans KR">${i+1}</text></g>`}).join('')}
+ const showLbl=vb.w<FULL.w*.2;const lblSet=lastV.filter(x=>x.lat!=null&&(st.sel===x.id||(showLbl&&vis.length<=8&&!st.course)));
+ const lbl=lblSet.map(x=>{const[px,py]=ptOf(x);return `<text x="${px+r*1.7}" y="${py+r*.4}" font-size="${fs*.85}" fill="var(--pin)" font-weight="700" font-family="Noto Sans KR" paint-order="stroke" stroke="var(--land)" stroke-width="${fs*.25}" pointer-events="none">${esc(x.n.replace(/\s*\(.*\)/,''))}</text>`}).join('');
+ const org=st.view==='near'&&st.origin?(()=>{const px=X(st.origin.lng),py=Y(st.origin.lat);return `<g pointer-events="none"><circle cx="${px}" cy="${py}" r="${9*s}" fill="#1a73e8" fill-opacity=".25"/><circle cx="${px}" cy="${py}" r="${4*s}" fill="#1a73e8" stroke="#fff" stroke-width="${1.5*s}"/></g>`})():'';
+ svg.innerHTML=`<rect x="-400" y="-400" width="1200" height="1400" fill="var(--sea)"/>
+ <path d="${landD}" fill="var(--land)" stroke="var(--ink)" stroke-opacity=".25" stroke-width="${1.2*s}" stroke-linejoin="round"/>
+ <ellipse cx="${X(126.55)}" cy="${Y(33.38)}" rx="${.43*K}" ry="18" fill="var(--land)" stroke="var(--ink)" stroke-opacity=".25" stroke-width="${1.2*s}"/>
+ <path d="${hanD}" fill="none" stroke="var(--sea)" stroke-opacity=".55" stroke-width="${Math.max(.25,2.2*s)}" stroke-linecap="round"/>
+ ${showLbl?'':CITY.map(([n,la,lo])=>`<text x="${X(lo)}" y="${Y(la)-10*s}" text-anchor="middle" font-size="${fs}" fill="var(--mute)" font-family="Noto Sans KR" font-weight="500" pointer-events="none">${n}</text>`).join('')}
+ ${route}${pins}${org}${lbl}`;
+ const ov=lastV.length-vis.length;$('#mapInfo').textContent=vis.length?`지도에 ${vis.length}곳${ov?` (위치 미확인 ${ov}곳 제외)`:''} · 핀을 누르면 상세`:'지도에 표시할 가게가 없어요'}
+function fitTo(v,instant){const pts=v.filter(x=>x.lat!=null).map(ptOf);if(st.view==='near'&&st.origin&&!st.course&&pts.length){pts.splice(12);pts.push([X(st.origin.lng),Y(st.origin.lat)])}
+ const ar=svg.clientWidth/Math.max(1,svg.clientHeight)||.6;let t;
+ if(!pts.length)t={...FULL};else{const xs=pts.map(p=>p[0]),ys=pts.map(p=>p[1]);let x0=Math.min(...xs),x1=Math.max(...xs),y0=Math.min(...ys),y1=Math.max(...ys);let w=Math.max(x1-x0,8)*1.35,h=Math.max(y1-y0,8)*1.35;const cx=(x0+x1)/2,cy=(y0+y1)/2;if(w/h>ar)h=w/ar;else w=h*ar;t={x:cx-w/2,y:cy-h/2,w,h}}
+ if(t.w>FULL.w*.85||t.h>FULL.h*.85){let w=FULL.w,h=FULL.h;if(w/h>ar)h=w/ar;else w=h*ar;t={x:FULL.x+FULL.w/2-w/2,y:FULL.y+FULL.h/2-h/2,w,h}}
+ cancelAnimationFrame(anim);const from={...vb};
+ if(instant||matchMedia('(prefers-reduced-motion: reduce)').matches){vb=t;drawMap();return}
+ const t0=performance.now();const step=n=>{const k=Math.min(1,(n-t0)/420),e=1-Math.pow(1-k,3);for(const p of['x','y','w','h'])vb[p]=from[p]+(t[p]-from[p])*e;if(k<1){svg.setAttribute('viewBox',`${vb.x} ${vb.y} ${vb.w} ${vb.h}`);anim=requestAnimationFrame(step)}else drawMap()};anim=requestAnimationFrame(step)}
+
+const sheet=$('#sheet'),panel=$('#panel');
+function openSheet(html){panel.innerHTML=html;sheet.classList.add('open');panel.scrollTop=0;panel.querySelector('button,a,input')?.focus()}
+function closeSheet(){sheet.classList.remove('open')}
+function nearby(x,n=4){if(x.lat==null)return[];return ALL.filter(y=>y.id!==x.id&&y.lat!=null).map(y=>[y,dist(x.lat,x.lng,y.lat,y.lng)]).filter(([,d])=>d<=15).sort((a,b)=>a[1]-b[1]).slice(0,n)}
+function detail(id){const x=byId(id);if(!x)return;st.sel=id;render(false);const q=encodeURIComponent(qOf(x));const d=dOf(x);const e=epOf(x.ep)||{};const a=alsoOf(x);const nb=nearby(x);
+ openSheet(`<h2 id="pTitle">${esc(x.n)}</h2><div class="sub">${esc(epLabel(x))} · ${esc(x.k==='빵의 전쟁'&&x.th?'빵의 전쟁 · '+x.th:x.k)} · ${esc(x.c||'기타')}${d!==Infinity?' · '+esc(km(d)):''}</div>
+ <div>${tagsHtml(x)}</div>
+ <div class="maps"><a class="nv" href="https://map.naver.com/p/search/${q}" target="_blank" rel="noopener">네이버 지도</a><a class="kk" href="https://map.kakao.com/link/search/${q}" target="_blank" rel="noopener">카카오맵</a><a class="gg" href="https://www.google.com/maps/search/?api=1&query=${q}" target="_blank" rel="noopener">구글 지도</a></div>
+ ${e.id?`<a class="sbs" href="${sbsUrl(e.id)}" target="_blank" rel="noopener">SBS ${x.ep}회 회차 정보 보기 (${esc(e.t||'')})</a>`:''}
+ <dl><dt>주소</dt><dd>${esc(x.a||x.r)}</dd>${x.m?`<dt>대표 메뉴</dt><dd>${esc(x.m)}</dd>`:''}${x.h?`<dt>영업시간</dt><dd>${esc(x.h)}</dd>`:''}${x.tel?`<dt>전화</dt><dd>${esc(x.tel)}</dd>`:''}${(x.w||[]).length?`<dt>방문 팁</dt><dd>${esc(x.w.join(' · '))}</dd>`:''}${x.t?`<dt>방송 내용</dt><dd>${esc(x.t)}</dd>`:''}${a.length?`<dt>다른 방송</dt><dd>${esc(a.join(', '))}</dd>`:''}</dl>
+ ${x.v?'':'<p class="warn">SBS 소개글이 초성만 밝혀서 가게 이름을 확인하지 못한 곳이에요. 지도 버튼은 지역과 메뉴로 찾아요. 이름을 알게 되면 ‘+ 추가’로 정확한 가게를 넣어 주세요.</p>'}
+ <div class="prow"><button class="btn" data-act="fav">${fav.has(x.id)?'♥ 가고 싶은 곳 해제':'♡ 가고 싶어요'}</button><button class="btn" data-act="done">${done.has(x.id)?'✓ 가본 곳 해제':'가봤어요'}</button><button class="btn" data-act="share">공유</button><button class="btn" data-act="copy">주소 복사</button></div>
+ ${x.th?`<div class="prow"><button class="btn sm" data-act="win">${win[x.id]?'🏆 우승 표시 해제':'🏆 이 대결 우승으로 표시'}</button></div>`:''}
+ <div class="statusrow"><span>영업 상태</span><select id="rep" aria-label="영업 상태 표시">${REPORTS.map(r=>`<option value="${r}" ${((report[x.id]||'')===r)?'selected':''}>${r||'표시 안 함'}</option>`).join('')}</select><span class="meta" style="display:inline">폐업·이전을 알게 되면 표시해 두세요 (이 기기에 저장)</span></div>
+ <h4>내 별점·후기 <span class="meta" style="display:inline">(이 기기에 저장)</span></h4>
+ <div class="stars">${[1,2,3,4,5].map(n=>`<button data-rate="${n}" class="${(rate[x.id]||0)>=n?'on':''}" aria-label="별점 ${n}">★</button>`).join('')}</div>
+ <textarea id="memo" rows="3" style="margin-top:8px" placeholder="맛 평가, 웨이팅 시간, 같이 간 사람…">${esc(memo[x.id]||'')}</textarea>
+ ${nb.length?`<h4>이 근처 달인 맛집</h4><div class="near3">${nb.map(([y,dd])=>`<button data-go="${esc(y.id)}"><span>${esc(y.n)} <span class="meta" style="display:inline">${esc(y.ep?y.ep+'회':'')} · ${esc(y.m||y.c)}</span></span><span>${esc(km(dd))}</span></button>`).join('')}</div><p class="meta">핀 위치가 대략값이라 거리도 대략이에요.</p>`:''}
+ <div class="prow">${x.ep?`<button class="btn sm" data-act="course">이 회차 전체 보기</button>`:''}${x.custom?`<button class="btn" data-act="edit">수정</button><button class="btn" data-act="del">삭제</button>`:''}<button class="btn solid" data-act="close">닫기</button></div>`);
+ panel.dataset.id=id;if(x.lat!=null&&!st.course)fitTo([x])}
+panel.addEventListener('input',e=>{if(e.target.id==='memo'){const id=panel.dataset.id;const v=e.target.value.trim();if(v)memo[id]=v;else delete memo[id];save()}});
+panel.addEventListener('change',e=>{if(e.target.id==='rep'){const id=panel.dataset.id;const v=e.target.value;if(v)report[id]=v;else delete report[id];save();render(false);toast(v?`‘${v}’로 표시했어요`:'표시를 지웠어요')}});
+panel.addEventListener('click',async e=>{const rb=e.target.closest('[data-rate]');if(rb){const id=panel.dataset.id,n=+rb.dataset.rate;if(rate[id]===n)delete rate[id];else rate[id]=n;save();panel.querySelectorAll('[data-rate]').forEach(b=>b.classList.toggle('on',(rate[id]||0)>=+b.dataset.rate));render(false);return}
+ const go=e.target.closest('[data-go]');if(go){detail(go.dataset.go);return}
+ const b=e.target.closest('[data-act]');if(!b)return;const id=panel.dataset.id,a=b.dataset.act;const x=byId(id);
+ if(a==='close'){closeSheet();return}
+ if(a==='fav'){fav.has(id)?fav.delete(id):fav.add(id);save();detail(id);return}
+ if(a==='done'){if(done.has(id))done.delete(id);else{done.add(id);fav.delete(id)}save();detail(id);toast(done.has(id)?'가본 곳으로 표시했어요':'표시를 지웠어요');return}
+ if(a==='win'){if(win[id])delete win[id];else{for(const y of ALL)if(y.th===x.th)delete win[y.id];win[id]=1}save();detail(id);return}
+ if(a==='course'){st.view='course';st.course=String(x.ep);st.limit=999;closeSheet();render(true);setTimeout(()=>document.querySelector('.course.on')?.scrollIntoView({block:'nearest'}),50);return}
+ if(a==='share'){const text=`[생활의 달인 ${epLabel(x)}] ${x.n}\n${x.m||''}\n${x.a||''}\nhttps://map.naver.com/p/search/${encodeURIComponent(qOf(x))}`;try{if(navigator.share){await navigator.share({title:x.n,text});return}await navigator.clipboard.writeText(text);toast('공유할 내용을 복사했어요')}catch(err){toast('공유하지 못했어요')}return}
+ if(a==='copy'){try{await navigator.clipboard.writeText(x.a||x.n);toast('주소를 복사했어요')}catch(err){toast('복사가 막혀 있어요')}return}
+ if(a==='edit'){form(x);return}
+ if(a==='del'){custom=custom.filter(y=>y.id!==id);save();rebuild();closeSheet();render(true);toast('삭제했어요')}});
+
+/* ---------- 직접 추가 ---------- */
+function form(x,ep){x=x||{};openSheet(`<h2 id="pTitle">${x.id?'가게 수정':'가게 추가'}</h2><p class="meta">이 기기에만 저장돼요. ‘데이터’에서 백업할 수 있어요.</p>
+ <div class="f"><label>가게 이름<input id="fn" value="${esc(x.n||'')}"></label><label>회차<input id="fe" inputmode="numeric" value="${esc(x.ep||ep||'')}" placeholder="예: 1059"></label>
+ <label class="full">주소<input id="fa" value="${esc(x.a||'')}" placeholder="예: 서울 마포구 망원동 12"></label>
+ <label>코너<select id="fk">${['은둔식달','빵의 전쟁','달인'].map(k=>`<option ${x.k===k?'selected':''}>${k}</option>`).join('')}</select></label><label>빵의 전쟁 주제<input id="fth" value="${esc(x.th||'')}" placeholder="예: 소금빵"></label>
+ <label>분류<select id="fc">${CATS.map(c=>`<option ${x.c===c?'selected':''}>${c}</option>`).join('')}</select></label><label>전화<input id="ftel" value="${esc(x.tel||'')}"></label>
+ <label class="full">대표 메뉴<input id="fm" value="${esc(x.m||'')}"></label>
+ <label class="full">영업시간<input id="fh" value="${esc(x.h||'')}" placeholder="예: 화~일 11:00~21:00, 월 휴무"></label>
+ <label class="full">방문 팁<input id="fw" value="${esc((x.w||[]).join(', '))}" placeholder="웨이팅, 오픈런, 한정수량, 택배"></label>
+ <label class="full">방송 내용<input id="ft" value="${esc(x.t||'')}"></label></div>
+ <div class="msg" id="fErr"></div><div class="prow"><button class="btn solid" id="fSave">저장</button><button class="btn" data-act="close">취소</button></div>`);
+ $('#fSave').onclick=()=>saveForm(x.id)}
+function saveForm(id){const n=$('#fn').value.trim(),a=$('#fa').value.trim();if(!n||!a){$('#fErr').textContent='이름과 주소를 입력하세요.';return}
+ const o={id:id||'u'+Date.now().toString(36),custom:1,v:1,n,a,ep:parseInt($('#fe').value)||0,k:$('#fk').value,th:$('#fth').value.trim(),c:$('#fc').value,tel:$('#ftel').value.trim(),m:$('#fm').value.trim(),h:$('#fh').value.trim(),w:$('#fw').value.split(/[,·]/).map(s=>s.trim()).filter(Boolean),t:$('#ft').value.trim(),also:[]};
+ if(o.k!=='빵의 전쟁')o.th='';place(o);const i=custom.findIndex(y=>y.id===o.id);if(i>=0)custom[i]=o;else custom.push(o);save();rebuild();render(false);detail(o.id);toast(o.lat!=null?'저장했어요':'저장했어요 (지도 위치를 찾지 못해 목록에만 보여요)')}
+
+/* ---------- 데이터 ---------- */
+const COLS=['회차','코너','주제','가게','주소','메뉴','분류','영업시간','전화','방문팁','방송내용'];
+function toCSV(xs){const q=v=>{v=String(v??'');return /[",\n]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v};return COLS.join(',')+'\n'+xs.map(x=>[x.ep||'',x.k,x.th,x.n,x.a,x.m,x.c,x.h,x.tel,(x.w||[]).join('·'),x.t].map(q).join(',')).join('\n')}
+function parseCSV(t){const rows=[];let r=[],f='',q=false;for(let i=0;i<t.length;i++){const ch=t[i];if(q){if(ch==='"'){if(t[i+1]==='"'){f+='"';i++}else q=false}else f+=ch}else if(ch==='"')q=true;else if(ch===','){r.push(f);f=''}else if(ch==='\n'||ch==='\r'){if(ch==='\r'&&t[i+1]==='\n')i++;r.push(f);rows.push(r);r=[];f=''}else f+=ch}if(f||r.length){r.push(f);rows.push(r)}return rows.filter(x=>x.some(v=>v.trim()))}
+function csvItems(text,kind){const rows=parseCSV(text);if(rows.length<2)throw new Error('행이 없어요');const H=rows[0].map(h=>h.replace(/^﻿/,'').trim());const ci=k=>H.indexOf(k);if(ci('가게')<0||ci('주소')<0)throw new Error('첫 줄에 ‘가게’, ‘주소’ 열이 있어야 해요');
+ const out=[];for(const row of rows.slice(1)){const g=k=>{const i=ci(k);return i<0?'':(row[i]||'').trim()};const n=g('가게'),a=g('주소');if(!n||!a)continue;
+  const o={id:kind[0]+Math.abs([...(n+a)].reduce((h,c)=>(h*31+c.charCodeAt(0))|0,7)).toString(36),n,a,ep:parseInt(g('회차'))||0,k:['은둔식달','빵의 전쟁','달인'].includes(g('코너'))?g('코너'):'달인',th:g('주제'),m:g('메뉴'),c:CATS.includes(g('분류'))?g('분류'):'한식',h:g('영업시간'),tel:g('전화'),w:g('방문팁').split(/[,·]/).map(s=>s.trim()).filter(Boolean),t:g('방송내용'),v:1,also:[]};o[kind]=1;place(o);out.push(o)}return out}
+async function loadSheet(url,quiet){try{const res=await fetch(url,{cache:'no-store'});if(!res.ok)throw new Error('HTTP '+res.status);const items=csvItems(await res.text(),'sheet');sheetRows=items;ls.set('dal_sheet',items);rebuild();render(false);if(!quiet)toast(`구글시트에서 ${items.length}행을 불러왔어요`);return `불러오기 완료: ${items.length}행 (기본 데이터와 겹치는 가게는 제외)`}catch(err){const m=/fetch|Failed|NetworkError|Load failed/i.test(String(err))?'불러오지 못했어요. 이 화면(Claude 미리보기)은 외부 주소 접근이 막혀 있어요. GitHub Pages 배포본에서 시도하세요.':'불러오지 못했어요: '+err.message;if(!quiet)toast(m);return m}}
+function dataSheet(){const pack={app:'lifemaster-map',version:1,exported:new Date().toISOString(),custom,fav:[...fav],done:[...done],memo,rate,report,win};const url=ls.get('dal_sheet_url','');const auto=[...EPI.values()].filter(e=>!e.base);
+ openSheet(`<h2 id="pTitle">데이터</h2><p class="meta">기본 데이터 ${BASE.length}곳 · 2026년 ${EPS.length}개 회차 · ${UPDATED} 기준</p>
+ <h4>새 회차 자동 반영</h4><p class="meta">${auto.length?`GitHub에서 자동으로 들어온 새 회차 ${auto.length}개: ${auto.map(e=>e.ep+'회').join(', ')}`:'GitHub Pages 배포본에서는 매주 화요일 아침 새 회차를 확인해 ‘회차별’ 탭에 넣어요. 가게 이름은 직접 확인해 추가해야 해요.'}</p>
+ <h4>구글시트 연동</h4><p class="meta">시트를 ‘웹에 게시 → CSV’로 공개한 주소를 넣으면 앱을 열 때마다 시트의 가게를 더해요. 첫 줄 열 이름: ${COLS.join(', ')}</p>
+ <input id="sheetUrl" class="fld" value="${esc(url)}" placeholder="https://docs.google.com/spreadsheets/d/e/.../pub?output=csv"><div class="prow"><button class="btn solid" data-d="sheet">불러오기</button>${url?'<button class="btn" data-d="unsheet">연동 해제</button>':''}</div><div class="msg" id="sheetMsg"></div>
+ <h4>CSV</h4><div class="prow"><button class="btn" data-d="csvFile">전체 CSV 저장</button><button class="btn" data-d="csvCopy">전체 CSV 복사</button></div>
+ <textarea id="csvIn" rows="3" placeholder="CSV를 붙여넣고 ‘CSV로 추가’ (첫 줄은 열 이름)"></textarea><div class="prow"><button class="btn" data-d="csvImport">CSV로 추가</button></div>
+ <h4>백업 (JSON)</h4><p class="meta">직접 추가한 가게, 가고 싶은 곳·가본 곳, 별점, 메모, 영업 상태, 우승 표시를 옮길 때 써요.</p>
+ <textarea id="json" rows="4">${esc(JSON.stringify(pack))}</textarea><div class="prow"><button class="btn" data-d="jsonCopy">JSON 복사</button><button class="btn" data-d="jsonImport">붙여넣은 JSON 가져오기</button><label class="btn">파일에서 가져오기<input type="file" id="jfile" accept=".json,application/json" hidden></label></div>
+ <div class="prow"><button class="btn solid" data-act="close">닫기</button></div>`);
+ $('#jfile').addEventListener('change',e=>{const f=e.target.files[0];if(!f)return;const rd=new FileReader();rd.onload=()=>{$('#json').value=rd.result;importJson(rd.result)};rd.readAsText(f)})}
+panel.addEventListener('click',async e=>{const b=e.target.closest('[data-d]');if(!b)return;const d=b.dataset.d;
+ if(d==='sheet'){const u=$('#sheetUrl').value.trim();if(!/^https:\/\//.test(u)){$('#sheetMsg').textContent='https:// 로 시작하는 CSV 주소를 넣으세요.';return}ls.set('dal_sheet_url',u);$('#sheetMsg').textContent='불러오는 중…';$('#sheetMsg').textContent=await loadSheet(u)}
+ if(d==='unsheet'){ls.set('dal_sheet_url','');sheetRows=[];ls.set('dal_sheet',[]);rebuild();render(false);dataSheet();toast('시트 연동을 해제했어요')}
+ if(d==='csvCopy'){try{await navigator.clipboard.writeText(toCSV(ALL));toast('CSV를 복사했어요')}catch(err){toast('복사가 막혀 있어요')}}
+ if(d==='csvFile'){if(!deployed){toast('이 미리보기에서는 파일 저장이 막혀 있어요. ‘전체 CSV 복사’를 쓰세요');return}try{const bl=new Blob(['﻿'+toCSV(ALL)],{type:'text/csv'});const a=document.createElement('a');a.href=URL.createObjectURL(bl);a.download='lifemaster-2026.csv';document.body.appendChild(a);a.click();a.remove();toast('CSV 파일을 저장했어요')}catch(err){toast('이 화면에서는 파일 저장이 막혀 있어요')}}
+ if(d==='csvImport'){try{const items=csvItems($('#csvIn').value,'custom');const keys=new Set(ALL.map(x=>x.n+'|'+x.a));let n=0;for(const o of items){if(keys.has(o.n+'|'+o.a))continue;o.id='u'+o.id.slice(1);custom.push(o);n++}save();rebuild();render(true);closeSheet();toast(`새 가게 ${n}곳을 추가했어요`)}catch(err){toast('CSV를 읽지 못했어요: '+err.message)}}
+ if(d==='jsonCopy'){const t=$('#json');try{await navigator.clipboard.writeText(t.value);toast('JSON을 복사했어요')}catch(err){t.select();toast('선택된 텍스트를 직접 복사하세요')}}
+ if(d==='jsonImport')importJson($('#json').value)});
+function importJson(txt){try{const d=JSON.parse(txt);if(!d||typeof d!=='object')throw 0;let add=0;
+ for(const y of(Array.isArray(d.custom)?d.custom:[])){if(!y||!y.n||!y.a)continue;const o={...y,id:String(y.id||'u'+Math.random().toString(36).slice(2)),custom:1,n:String(y.n),a:String(y.a),w:Array.isArray(y.w)?y.w:[],also:[]};delete o.lat;delete o.lng;place(o);const i=custom.findIndex(z=>z.id===o.id);i>=0?custom[i]=o:(custom.push(o),add++)}
+ (d.fav||[]).forEach(i=>fav.add(String(i)));(d.done||[]).forEach(i=>done.add(String(i)));for(const[k,src]of[['memo',memo],['report',report],['win',win]])if(d[k]&&typeof d[k]==='object')for(const i in d[k])src[i]=d[k][i];if(d.rate&&typeof d.rate==='object')for(const k in d.rate){const n=+d.rate[k];if(n>=1&&n<=5)rate[k]=n}
+ save();rebuild();render(true);closeSheet();toast(`가져왔어요 (새 가게 ${add}곳)`)}catch(err){toast('JSON 형식이 맞지 않아요')}}
+
+/* ---------- 내 주변 ---------- */
+function originOpts(){$('#origin').innerHTML=`<option value="">기준 위치 고르기</option>`+(st.origin&&st.origin.label==='내 위치'?'<option value="me" selected>내 위치</option>':'')+ORIGINS.map(([n],i)=>`<option value="${i}" ${st.origin&&st.origin.label===n?'selected':''}>${n}</option>`).join('')}
+function setOrigin(o){st.origin=o;ls.set('dal_origin',o);originOpts();st.limit=60;render(true)}
+$('#origin').addEventListener('change',e=>{const v=e.target.value;if(v===''||v==='me')return;const[n,la,lo]=ORIGINS[+v];setOrigin({label:n,lat:la,lng:lo})});
+$('#geoBtn').addEventListener('click',()=>{const m=$('#nearMsg');if(!navigator.geolocation){m.textContent='이 브라우저는 위치 기능을 지원하지 않아요. 기준 위치를 고르세요.';return}m.textContent='위치를 확인하는 중…';
+ navigator.geolocation.getCurrentPosition(p=>{setOrigin({label:'내 위치',lat:p.coords.latitude,lng:p.coords.longitude});m.textContent='내 위치 기준으로 가까운 순이에요. 거리는 대략값이에요.'},()=>{m.textContent='위치 권한을 쓸 수 없어요(Claude 미리보기에서는 막혀 있어요). 기준 위치를 고르세요.'},{timeout:8000,maximumAge:300000})});
+
+/* ---------- 이벤트 ---------- */
+const reset=()=>{st.limit=60;st.course=null};
+document.querySelector('.tabs').addEventListener('click',e=>{const b=e.target.closest('[data-v]');if(!b)return;st.view=b.dataset.v;reset();st.sel=null;render(true)});
+$('#q').addEventListener('input',e=>{st.q=e.target.value.trim();reset();render(true)});
+$('#cornerChips').addEventListener('click',e=>{if(e.target.id==='openNow'){st.openNow=!st.openNow;reset();render(true);return}const b=e.target.closest('[data-k]');if(!b)return;st.corner=b.dataset.k;reset();render(true)});
+$('#catChips').addEventListener('click',e=>{const b=e.target.closest('[data-c]');if(!b)return;st.cat=b.dataset.c;reset();render(true)});
+$('#region').addEventListener('change',e=>{st.region=e.target.value;reset();render(true)});
+$('#sort').addEventListener('change',e=>{st.sort=e.target.value;st.limit=60;render(false)});
+$('#mine').addEventListener('change',e=>{st.mine=e.target.value;reset();render(true)});
+$('#list').addEventListener('click',e=>{if(e.target.id==='moreBtn'){st.limit+=60;render(false);return}const ae=e.target.closest('[data-addep]');if(ae){form(null,ae.dataset.addep);return}const cb=e.target.closest('[data-course]');if(cb){st.course=st.course===cb.dataset.course?null:cb.dataset.course;render(true);return}const c=e.target.closest('[data-id]');if(c)detail(c.dataset.id)});
+svg.addEventListener('click',e=>{const g=e.target.closest('.pin');if(g)detail(g.dataset.id)});
+$('#fitAll').addEventListener('click',()=>{st.sel=null;st.course=null;render(false);fitTo([],false)});
+$('#pick').addEventListener('click',()=>{const v=lastV.filter(x=>!done.has(x.id)&&x.v&&!['폐업','이전'].includes(report[x.id]));const pool=v.length?v:lastV;if(!pool.length){toast('후보가 없어요');return}detail(pool[Math.floor(Math.random()*pool.length)].id)});
+$('#addBtn').addEventListener('click',()=>form());
+$('#dataBtn').addEventListener('click',dataSheet);
+sheet.addEventListener('click',e=>{if(e.target===sheet)closeSheet()});
+document.addEventListener('keydown',e=>{if(e.key==='Escape')closeSheet()});
+const ro=new ResizeObserver(()=>fitTo(st.course?courseXs():lastV,true));ro.observe(svg);
+setInterval(()=>{if(!sheet.classList.contains('open'))render(false)},60000);
+
+/* ---------- 설치(PWA) ---------- */
+let deferred=null;window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();deferred=e;$('#installBtn').hidden=false});
+$('#installBtn').addEventListener('click',async()=>{if(!deferred)return;deferred.prompt();try{await deferred.userChoice}catch(e){}deferred=null;$('#installBtn').hidden=true});
+const deployed=location.protocol==='https:'&&!/claude|anthropic|usercontent/.test(location.hostname);
+try{if('serviceWorker'in navigator&&deployed)navigator.serviceWorker.register('sw.js').catch(()=>{})}catch(e){}
+
+/* ---------- 배포본 전용: 새 회차·전현무계획 겹침 ---------- */
+async function loadExtras(){if(!deployed)return;
+ try{const r=await fetch('episodes.json',{cache:'no-store'});if(r.ok){const j=await r.json();let n=0;for(const e of(j.episodes||[])){if(!e||!e.ep||EPI.has(+e.ep))continue;EPI.set(+e.ep,{ep:+e.ep,d:e.d||'',id:e.id||'',t:e.t||'',desc:e.desc||''});n++}if(n){render(false);toast(`새 회차 ${n}개가 들어왔어요 (회차별 탭)`)}}}catch(e){}
+ try{const r=await fetch(JHM_CSV,{cache:'no-store'});if(r.ok){const rows=parseCSV(await r.text());const i=rows[0].indexOf('식당');if(i>=0){jhmNames=new Set(rows.slice(1).map(x=>norm(x[i])).filter(Boolean));render(false)}}}catch(e){}}
+
+const su=ls.get('dal_sheet_url','');if(su)loadSheet(su,true);
+originOpts();render(false);fitTo(lastV,true);loadExtras();
+}
+</script>
+</body>
+</html>
