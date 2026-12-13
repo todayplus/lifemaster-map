@@ -15,7 +15,7 @@ jobs:
   update:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
       - name: 새 회차 확인
         run: python3 scripts/update_episodes.py
       - name: 바뀐 내용 저장
